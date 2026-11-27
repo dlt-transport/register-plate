@@ -13,22 +13,84 @@
       background: linear-gradient(160deg, #eff6ff 0%, #f8fafc 55%, #ecfdf5 100%);
     }
     .plate-card {
-      background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
-      border: 3px solid #1e293b;
-      box-shadow: 0 8px 20px -6px rgba(15, 23, 42, 0.25), inset 0 0 0 2px #cbd5e1;
+      background: linear-gradient(135deg, #ffffff 0%, #f8fafc 45%, #eef2f6 50%, #ffffff 100%);
+      border: 2px solid #cbd5e1;
+      border-radius: 14px;
+      box-shadow:
+        0 10px 22px -6px rgba(15, 23, 42, 0.28),
+        0 2px 4px rgba(15, 23, 42, 0.12),
+        inset 0 1px 0 rgba(255, 255, 255, 0.9);
       position: relative;
+      overflow: hidden;
     }
-    .plate-card.truck-style {
-      background: linear-gradient(180deg, #fefce8 0%, #fef08a 100%);
-      border-color: #1e293b;
-      box-shadow: 0 8px 20px -6px rgba(161, 98, 7, 0.25), inset 0 0 0 2px #fde047;
+    /* เส้นขอบดำปั๊มนูนด้านในเหมือนป้ายขนส่งจริง */
+    .plate-card::before {
+      content: "";
+      position: absolute;
+      inset: 5px;
+      border: 3px solid #18181b;
+      border-radius: 9px;
+      box-shadow:
+        inset 0 1px 1px rgba(255, 255, 255, 0.55),
+        0 1px 0 rgba(255, 255, 255, 0.7);
+      pointer-events: none;
     }
-    .screw-dot {
-      width: 7px;
-      height: 7px;
+    /* แสงสะท้อนผิวแผ่นสะท้อนแสง */
+    .plate-card::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(115deg, rgba(255,255,255,0.42) 0%, rgba(255,255,255,0) 42%, rgba(255,255,255,0.18) 65%, rgba(255,255,255,0) 100%);
+      pointer-events: none;
+    }
+    /* ป้ายเหลืองรถบรรทุก/โดยสาร (10, 30, 31, 70, 71, 700 ฯลฯ) */
+    .plate-card.truck-yellow {
+      background: linear-gradient(135deg, #fde047 0%, #facc15 48%, #eab308 55%, #fef08a 100%);
+      border-color: #ca8a04;
+      box-shadow:
+        0 10px 22px -6px rgba(161, 98, 7, 0.34),
+        0 2px 4px rgba(161, 98, 7, 0.18),
+        inset 0 1px 0 rgba(254, 249, 195, 0.9);
+    }
+    .plate-text {
+      position: relative;
+      z-index: 2;
+      color: #111827;
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.65), 0 -1px 0 rgba(0, 0, 0, 0.18);
+    }
+    .plate-card.truck-yellow .plate-text {
+      text-shadow: 0 1px 0 rgba(254, 249, 195, 0.75), 0 -1px 0 rgba(0, 0, 0, 0.2);
+    }
+    /* รูน็อตทรงแคปซูลแนวนอน */
+    .screw-slot {
+      width: 15px;
+      height: 6px;
       border-radius: 9999px;
-      background: #94a3b8;
-      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.4);
+      background: #475569;
+      box-shadow: inset 0 1.5px 2.5px rgba(0, 0, 0, 0.65), 0 1px 0 rgba(255, 255, 255, 0.7);
+      position: relative;
+      z-index: 2;
+    }
+    /* ตราปั๊มนูน ขส จางๆ มุมขวาล่าง */
+    .dlt-stamp {
+      position: absolute;
+      right: 13px;
+      bottom: 10px;
+      width: 24px;
+      height: 24px;
+      border: 1.5px solid rgba(15, 23, 42, 0.22);
+      border-radius: 5px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      color: rgba(15, 23, 42, 0.24);
+      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.45);
+      pointer-events: none;
+      z-index: 2;
+      user-select: none;
     }
     .chip-active {
       background-color: #1d4ed8 !important;
@@ -68,13 +130,14 @@
     <section id="existingCard" class="hidden bg-white rounded-3xl p-6 shadow-xl border border-slate-100 text-center space-y-4">
       <div id="existingIcon" class="text-5xl">📋</div>
       <h2 class="text-xl font-bold text-blue-900">ท่านลงทะเบียนไว้ในระบบแล้ว</h2>
-      <div class="plate-card rounded-2xl py-4 px-5 max-w-[270px] mx-auto">
-        <div class="flex justify-between mb-1">
-          <span class="screw-dot"></span>
-          <span class="screw-dot"></span>
+      <div id="existPlateBox" class="plate-card py-4 px-6 max-w-[285px] mx-auto">
+        <div class="flex justify-between px-1 mb-1">
+          <span class="screw-slot"></span>
+          <span class="screw-slot"></span>
         </div>
-        <div id="existPlateMain" class="text-3xl font-bold tracking-wider text-slate-900 leading-tight">-</div>
-        <div id="existPlateProv" class="text-base font-semibold text-slate-700 mt-0.5">-</div>
+        <div id="existPlateMain" class="plate-text text-[32px] font-bold tracking-wider leading-tight">-</div>
+        <div id="existPlateProv" class="plate-text text-base font-semibold mt-0.5">-</div>
+        <div class="dlt-stamp">ขส</div>
       </div>
       <div class="bg-slate-50 rounded-2xl p-3.5 text-sm space-y-1.5 border border-slate-200">
         <div><span class="text-slate-500">ชื่อผู้ลงทะเบียน:</span> <b id="existName" class="text-slate-800">-</b></div>
@@ -96,13 +159,14 @@
       <!-- 1) Live License Plate Preview -->
       <div class="pt-1">
         <div class="text-[11px] text-center text-slate-400 mb-2">ตัวอย่างป้ายทะเบียนที่จะบันทึกในระบบ</div>
-        <div id="platePreviewBox" class="plate-card rounded-2xl py-3.5 px-5 max-w-[280px] mx-auto text-center transition-all">
-          <div class="flex justify-between mb-1">
-            <span class="screw-dot"></span>
-            <span class="screw-dot"></span>
+        <div id="platePreviewBox" class="plate-card py-4 px-6 max-w-[290px] mx-auto text-center transition-all">
+          <div class="flex justify-between px-1 mb-1">
+            <span class="screw-slot"></span>
+            <span class="screw-slot"></span>
           </div>
-          <div id="previewNumber" class="text-3xl font-bold tracking-wider text-slate-900 leading-tight">กข 1234</div>
-          <div id="previewProvince" class="text-base font-semibold text-slate-700 mt-0.5">มหาสารคาม</div>
+          <div id="previewNumber" class="plate-text text-[32px] font-bold tracking-wider leading-tight">กข 1234</div>
+          <div id="previewProvince" class="plate-text text-base font-semibold mt-0.5">มหาสารคาม</div>
+          <div class="dlt-stamp">ขส</div>
         </div>
       </div>
 
@@ -219,13 +283,14 @@
         <h2 class="text-xl font-bold text-emerald-700">ลงทะเบียนสำเร็จเรียบร้อย!</h2>
         <p class="text-xs text-slate-500 mt-1">เมื่อแผ่นป้ายทะเบียนมาถึงสำนักงาน ระบบจะแจ้งเตือนเข้าแชท LINE ของท่านโดยอัตโนมัติ</p>
       </div>
-      <div id="donePlateBox" class="plate-card rounded-2xl py-3.5 px-5 max-w-[270px] mx-auto">
-        <div class="flex justify-between mb-1">
-          <span class="screw-dot"></span>
-          <span class="screw-dot"></span>
+      <div id="donePlateBox" class="plate-card py-4 px-6 max-w-[285px] mx-auto">
+        <div class="flex justify-between px-1 mb-1">
+          <span class="screw-slot"></span>
+          <span class="screw-slot"></span>
         </div>
-        <div id="donePlateMain" class="text-3xl font-bold tracking-wider text-slate-900 leading-tight">-</div>
-        <div id="donePlateProv" class="text-base font-semibold text-slate-700 mt-0.5">-</div>
+        <div id="donePlateMain" class="plate-text text-[32px] font-bold tracking-wider leading-tight">-</div>
+        <div id="donePlateProv" class="plate-text text-base font-semibold mt-0.5">-</div>
+        <div class="dlt-stamp">ขส</div>
       </div>
       <div class="bg-slate-50 rounded-2xl p-3.5 text-sm border border-slate-200 space-y-1">
         <div><span class="text-slate-500">ชื่อ-นามสกุล:</span> <b id="doneFullName" class="text-slate-800">-</b></div>
@@ -334,6 +399,17 @@
       isPreviewMode: false
     };
 
+    // แยกสีป้ายรถบรรทุก/โดยสาร: 40, 80-84 (ช่วง 40-49, 80-89) = ป้ายขาว / นอกนั้น (10, 30, 31, 70, 71, 700 ฯลฯ) = ป้ายเหลือง
+    function isYellowTruckPlate(frontStr) {
+      const s = (frontStr || "").trim();
+      if (!s) return true; // ค่าตัวอย่างเริ่มต้น 70-4829 เป็นสีเหลือง
+      if (s === "4" || s === "8") return false; // ระหว่างกำลังพิมพ์ 40 หรือ 80-84 ไม่ให้สีกระพริบเหลือง
+      const n = parseInt(s, 10);
+      if (isNaN(n)) return true;
+      if ((n >= 40 && n <= 49) || (n >= 80 && n <= 89)) return false;
+      return true;
+    }
+
     // จัดการช่องค้นหาจังหวัด (Autocomplete)
     function renderProvinceList(list) {
       const dd = document.getElementById("provinceDropdown");
@@ -428,7 +504,6 @@
       document.getElementById("truckInputs").classList.toggle("hidden", !isTruck);
       document.getElementById("btnTypeCar").classList.toggle("type-active", !isTruck);
       document.getElementById("btnTypeTruck").classList.toggle("type-active", isTruck);
-      document.getElementById("platePreviewBox").classList.toggle("truck-style", isTruck);
       updatePlatePreview();
     }
 
@@ -450,18 +525,21 @@
     }
 
     function updatePlatePreview() {
+      const boxEl = document.getElementById("platePreviewBox");
       const numEl = document.getElementById("previewNumber");
       const provEl = document.getElementById("previewProvince");
       provEl.textContent = state.province;
 
       if (state.plateType === "truck") {
-        const f = document.getElementById("truckFront").value || "70";
-        const b = document.getElementById("truckBack").value || "4829";
+        const f = document.getElementById("truckFront").value.trim() || "70";
+        const b = document.getElementById("truckBack").value.trim() || "4829";
         numEl.textContent = `${f}-${b}`;
+        boxEl.classList.toggle("truck-yellow", isYellowTruckPlate(f));
       } else {
-        const p = document.getElementById("carPrefix").value || "กข";
-        const n = document.getElementById("carNumber").value || "1234";
+        const p = document.getElementById("carPrefix").value.trim() || "กข";
+        const n = document.getElementById("carNumber").value.trim() || "1234";
         numEl.textContent = `${p} ${n}`;
+        boxEl.classList.remove("truck-yellow");
       }
     }
 
@@ -558,7 +636,9 @@
 
     function showSuccessScreen(mainPlate, prov, fullName) {
       document.getElementById("formCard").classList.add("hidden");
-      document.getElementById("donePlateBox").classList.toggle("truck-style", state.plateType === "truck");
+      const truckMatch = (mainPlate || "").match(/^(\d{2,3})-/);
+      const isYellow = state.plateType === "truck" && truckMatch ? isYellowTruckPlate(truckMatch[1]) : false;
+      document.getElementById("donePlateBox").classList.toggle("truck-yellow", isYellow);
       document.getElementById("donePlateMain").textContent = mainPlate;
       document.getElementById("donePlateProv").textContent = prov;
       document.getElementById("doneFullName").textContent = fullName;
@@ -570,6 +650,10 @@
       const parts = (info.plate || "").trim().split(/\s+/);
       const prov = parts.length > 1 ? parts.pop() : "";
       const main = parts.join(" ");
+
+      const truckMatch = (main || "").match(/^(\d{2,3})-/);
+      const isYellow = truckMatch ? isYellowTruckPlate(truckMatch[1]) : false;
+      document.getElementById("existPlateBox").classList.toggle("truck-yellow", isYellow);
 
       document.getElementById("existPlateMain").textContent = main || info.plate;
       document.getElementById("existPlateProv").textContent = prov;
