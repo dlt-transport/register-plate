@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>ระบบเจ้าหน้าที่ - แจ้งเตือนรับแผ่นป้ายทะเบียน</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Kanit', sans-serif;
+      background: #f1f5f9;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .mini-plate {
+      background: linear-gradient(135deg, #ffffff 0%, #f8fafc 60%, #e2e8f0 100%);
+      border: 2px solid #1e293b;
+      box-shadow: inset 0 0 0 1.5px #ffffff, 0 2px 6px rgba(15, 23, 42, 0.14);
+      position: relative;
+    }
+    .mini-plate.truck-yellow {
+      background: linear-gradient(135deg, #fde047 0%, #facc15 65%, #eab308 100%);
+      border-color: #1e293b;
+      box-shadow: inset 0 0 0 1.5px #fef9c3, 0 2px 6px rgba(161, 98, 7, 0.22);
+    }
+    .numpad-btn {
+      user-select: none;
+      touch-action: manipulation;
+    }
+    .numpad-btn:active {
+      transform: scale(0.95);
+    }
+  </style>
+</head>
+<body class="min-h-screen text-slate-800">
+
+  <!-- หน้าจอล็อกอิน PIN (จำในเครื่องไม่ต้องกรอกบ่อย) -->
+  <div id="pinScreen" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-blue-950 via-blue-900 to-teal-800">
+    <div class="bg-white w-full max-w-xs rounded-3xl p-6 shadow-2xl text-center space-y-5">
+      <div>
+        <div class="w-14 h-14 bg-blue-100 text-blue-800 rounded-2xl flex items-center justify-center text-3xl mx-auto mb-2">🔐</div>
+        <h1 class="text-lg font-bold text-slate-800">ระบบเจ้าหน้าที่จ่ายป้าย</h1>
+        <p class="text-xs text-slate-500">สาขาอำเภอพยัคฆภูมิพิสัย</p>
+      </div>
+
+      <div class="flex justify-center gap-3 py-1" id="pinDots">
+        <span class="w-4 h-4 rounded-full bg-slate-200 transition"></span>
+        <span class="w-4 h-4 rounded-full bg-slate-200 transition"></span>
+        <span class="w-4 h-4 rounded-full bg-slate-200 transition"></span>
+        <span class="w-4 h-4 rounded-full bg-slate-200 transition"></span>
+      </div>
+
+      <div id="pinError" class="hidden text-xs font-medium text-red-600 bg-red-50 rounded-xl py-1.5 px-2"></div>
+
+      <div class="grid grid-cols-3 gap-2.5">
+        <button type="button" onclick="tapPin('1')" class="numpad-btn bg-slate-100 hover:bg-slate-200 rounded-2xl py-3.5 text-xl font-bold">1</button>
+        <button type="button" onclick="tapPin('2')" class="numpad-btn bg-slate-100 hover:bg-slate-200 rounded-2xl py-3.5 text-xl font-bold">2</button>
+        <button type="button" onclick="tapPin('3')" class="numpad-btn bg-slate-100 hover:bg-slate-200 rounded-2xl py-3.5 text-xl font-bold">3</button>
+        <button type="button" onclick="tapPin('4')" class="numpad-btn bg-slate-100 hover:bg-slate-200 rounded-2xl py-3.5 text-xl font-bold">4</button>
+        <button type="button" onclick="tapPin('5')" class="numpad-btn bg-slate-100 hover:bg-slate-200 rounded-2xl py-3.5 text-xl font-bold">5</button>
+        <button type="button" onclick="tapPin('6')" class="numpad-btn bg-slate-100 hover:bg-slate-200 rounded-2xl py-3.5 text-xl font-bold">6</button>
+        <button type="button" onclick="tapPin('7')" class="numpad-btn bg-slate-100 hover:bg-slate-200 rounded-2xl py-3.5 text-xl font-bold">7</button>
+        <button type="button" onclick="tapPin('8')" class="numpad-btn bg-slate-100 hover:bg-slate-200 rounded-2xl py-3.5 text-xl font-bold">8</button>
+        <button type="button" onclick="tapPin('9')" class="numpad-btn bg-slate-100 hover:bg-slate-200 rounded-2xl py-3.5 text-xl font-bold">9</button>
+        <button type="button" onclick="clearPin()" class="numpad-btn bg-slate-50 text-slate-500 rounded-2xl py-3.5 text-sm font-semibold">ล้าง</button>
+        <button type="button" onclick="tapPin('0')" class="numpad-btn bg-slate-100 hover:bg-slate-200 rounded-2xl py-3.5 text-xl font-bold">0</button>
+        <button type="button" onclick="backPin()" class="numpad-btn bg-slate-50 text-slate-600 rounded-2xl py-3.5 text-lg font-bold">⌫</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- หน้าหลักเจ้าหน้าที่ -->
+  <div id="mainApp" class="hidden max-w-lg mx-auto min-h-screen flex flex-col">
+
+    <!-- Top Header -->
+    <header class="bg-gradient-to-r from-blue-900 via-blue-800 to-teal-700 text-white px-4 pt-3.5 pb-3 sticky top-0 z-20 shadow-md">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <h1 class="text-base font-bold leading-tight">📋 แจ้งเตือนแผ่นป้ายทะเบียนเข้า</h1>
+          <p class="text-[11px] text-blue-100">จิ้มเลขทะเบียน 4 หลัก แล้วกดแจ้งเตือนได้ทันที</p>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button type="button" onclick="loadPlates(true)" id="btnRefresh" class="bg-white/15 hover:bg-white/25 px-2.5 py-1.5 rounded-xl text-xs font-medium">🔄 รีเฟรช</button>
+          <button type="button" onclick="logoutPin()" class="bg-white/10 hover:bg-white/20 px-2.5 py-1.5 rounded-xl text-xs">🔒</button>
+        </div>
+      </div>
+
+      <!-- 2 Tabs -->
+      <div class="grid grid-cols-2 gap-2 mt-3">
+        <button type="button" id="tabPending" onclick="switchTab('pending')"
+          class="bg-white text-blue-900 font-bold py-2 px-3 rounded-xl text-xs shadow flex items-center justify-center gap-1.5 transition">
+          <span>⏳ รอป้ายเข้า</span>
+          <span id="countPending" class="bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full text-[11px]">0</span>
+        </button>
+        <button type="button" id="tabNotified" onclick="switchTab('notified')"
+          class="bg-white/15 text-white font-semibold py-2 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5 transition">
+          <span>📢 แจ้งแล้ว/รอปิด</span>
+          <span id="countNotified" class="bg-white/20 text-white px-2 py-0.5 rounded-full text-[11px]">0</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Search Bar -->
+    <div class="bg-white border-b border-slate-200 px-4 py-2.5 sticky top-[106px] z-10 shadow-sm">
+      <div class="flex items-center gap-2">
+        <div class="relative flex-1">
+          <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">🔍</span>
+          <input id="searchInput" type="text" autocomplete="off"
+            placeholder="จิ้มเลขทะเบียนด้านล่าง หรือพิมพ์ชื่อ/หมวด..."
+            oninput="renderList()"
+            class="w-full bg-slate-100 focus:bg-white border-2 border-slate-200 focus:border-blue-600 rounded-xl py-2 pl-9 pr-9 text-lg font-bold tracking-wider text-slate-900 focus:outline-none">
+          <button type="button" id="btnClearSearch" onclick="clearSearch()"
+            class="hidden absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-slate-300 text-slate-700 text-xs font-bold flex items-center justify-center">✕</button>
+        </div>
+        <button type="button" id="btnToggleNumpad" onclick="toggleNumpad()"
+          class="bg-slate-800 text-white px-3 py-2.5 rounded-xl text-xs font-semibold whitespace-nowrap">⌨️ ซ่อนแป้น</button>
+      </div>
+
+      <!-- ปุ่มล้างข้อมูลค้างเกิน 30 วัน (แสดงเฉพาะแท็บแจ้งแล้ว) -->
+      <div id="archiveOldBar" class="hidden mt-2 flex items-center justify-between bg-amber-50 border border-amber-200 rounded-xl px-3 py-1.5">
+        <span class="text-[11px] text-amber-800">เคลียร์รายการที่แจ้งแล้วค้างเกิน 30 วัน</span>
+        <button type="button" onclick="archiveOldItems()" class="bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-semibold px-2.5 py-1 rounded-lg">🧹 ล้างค้าง 30 วัน</button>
+      </div>
+    </div>
+
+    <!-- List Area -->
+    <main id="listContainer" class="flex-1 p-3 space-y-2.5 pb-64">
+      <div class="text-center py-12 text-slate-400 text-sm">กำลังโหลดข้อมูล...</div>
+    </main>
+
+    <!-- Sticky Numpad (Bottom) -->
+    <div id="numpadDrawer" class="fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur border-t border-slate-200 shadow-[0_-6px_24px_rgba(15,23,42,0.12)]">
+      <div class="max-w-lg mx-auto p-2.5">
+        <div class="grid grid-cols-4 gap-1.5">
+          <button type="button" onclick="appendDigit('1')" class="numpad-btn bg-slate-100 hover:bg-slate-200 rounded-xl py-3 text-xl font-bold">1</button>
+          <button type="button" onclick="appendDigit('2')" class="numpad-btn bg-slate-100 hover:bg-slate-200 rounded-xl py-3 text-xl font-bold">2</button>
+          <button type="button" onclick="appendDigit('3')" class="numpad-btn bg-slate-100 hover:bg-slate-200 rounded-xl py-3 text-xl font-bold">3</button>
+          <button type="button" onclick="backspaceDigit()" class="numpad-btn bg-amber-100 text-amber-900 rounded-xl py-3 text-lg font-bold">⌫ ลบ</button>
+
+          <button type="button" onclick="appendDigit('4')" class="numpad-btn bg-slate-100 hover:bg-slate-200 rounded-xl py-3 text-xl font-bold">4</button>
+          <button type="button" onclick="appendDigit('5')" class="numpad-btn bg-slate-100 hover:bg-slate-200 rounded-xl py-3 text-xl font-bold">5</button>
+          <button type="button" onclick="appendDigit('6')" class="numpad-btn bg-slate-100 hover:bg-slate-200 rounded-xl py-3 text-xl font-bold">6</button>
+          <button type="button" onclick="clearSearch()" class="numpad-btn bg-rose-100 text-rose-800 rounded-xl py-3 text-sm font-bold">ล้างเลข</button>
+
+          <button type="button" onclick="appendDigit('7')" class="numpad-btn bg-slate-100 hover:bg-slate-200 rounded-xl py-3 text-xl font-bold">7</button>
+          <button type="button" onclick="appendDigit('8')" class="numpad-btn bg-slate-100 hover:bg-slate-200 rounded-xl py-3 text-xl font-bold">8</button>
+          <button type="button" onclick="appendDigit('9')" class="numpad-btn bg-slate-100 hover:bg-slate-200 rounded-xl py-3 text-xl font-bold">9</button>
+          <button type="button" onclick="appendDigit('0')" class="numpad-btn bg-blue-600 text-white rounded-xl py-3 text-xl font-bold shadow">0</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="hidden fixed top-4 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white px-4 py-2.5 rounded-2xl shadow-xl text-xs font-semibold max-w-[90vw] text-center"></div>
+
+  <!-- Confirm Modal -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-xs rounded-3xl p-5 shadow-2xl text-center space-y-4">
+      <div id="modalIcon" class="text-4xl">🔔</div>
+      <div>
+        <h3 id="modalTitle" class="text-base font-bold text-slate-900">ยืนยันส่งแจ้งเตือน?</h3>
+        <p id="modalSub" class="text-xs text-slate-500 mt-1"></p>
+      </div>
+      <div id="modalPlateBox" class="mini-plate rounded-xl py-2.5 px-4 max-w-[220px] mx-auto">
+        <div id="modalPlateMain" class="text-2xl font-bold text-slate-900 leading-tight">-</div>
+        <div id="modalPlateProv" class="text-xs font-semibold text-slate-700">-</div>
+      </div>
+      <div id="modalOwner" class="text-sm font-semibold text-slate-700"></div>
+      <div class="grid grid-cols-2 gap-2 pt-1">
+        <button type="button" onclick="closeModal()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold py-3 rounded-xl text-sm">ยกเลิก</button>
+        <button type="button" id="modalConfirmBtn" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl text-sm shadow">ยืนยัน</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ============================================================
+    // ⚙️ วางลิงก์ Web App (/exec) ของโปรเจกต์บอทป้ายทะเบียน (ตัวเดียวกับ index.html)
+    // ============================================================
+    const GAS_API_URL = "https://script.google.com/macros/s/AKfycbyG8DhEEDm5oP_Oale4EPw6J4lfWUKKJN3bz_kqgNG3HpaeLNNa1J6S2NAPQFxtNPnF/exec";
+
+    let currentPin = localStorage.getItem("dlt_plate_admin_pin") || "";
+    let pinBuffer = "";
+    let allItems = [];
+    let currentTab = "pending";
+    let numpadOpen = true;
+    let pendingAction = null;
+
+    // ตรวจสอบสีป้ายรถบรรทุก/โดยสาร (40, 80-84 = ขาว / นอกนั้น = เหลือง)
+    function isYellowTruckPlate(plateStr) {
+      const m = (plateStr || "").trim().match(/^(\d{2,3})-/);
+      if (!m) return false;
+      const n = parseInt(m[1], 10);
+      if ((n >= 40 && n <= 49) || (n >= 80 && n <= 89)) return false;
+      return true;
+    }
+
+    function splitPlate(plateStr) {
+      const parts = (plateStr || "").trim().split(/\s+/);
+      const prov = parts.length > 1 ? parts.pop() : "";
+      return { main: parts.join(" ") || plateStr, prov };
+    }
+
+    function showToast(msg, isError) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.className = `fixed top-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-2xl shadow-xl text-xs font-semibold max-w-[90vw] text-center ${isError ? 'bg-red-600 text-white' : 'bg-slate-900 text-white'}`;
+      t.classList.remove("hidden");
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => t.classList.add("hidden"), 2800);
+    }
+
+    async function callGas(payload) {
+      const res = await fetch(GAS_API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(payload)
+      });
+      return await res.json();
+    }
+
+    // --- PIN Screen ---
+    function updatePinDots() {
+      const dots = document.querySelectorAll("#pinDots span");
+      dots.forEach((d, idx) => {
+        d.className = idx < pinBuffer.length
+          ? "w-4 h-4 rounded-full bg-blue-700 scale-110 transition"
+          : "w-4 h-4 rounded-full bg-slate-200 transition";
+      });
+    }
+
+    function tapPin(digit) {
+      if (pinBuffer.length >= 4) return;
+      document.getElementById("pinError").classList.add("hidden");
+      pinBuffer += digit;
+      updatePinDots();
+      if (pinBuffer.length === 4) {
+        verifyPin(pinBuffer);
+      }
+    }
+
+    function backPin() {
+      pinBuffer = pinBuffer.slice(0, -1);
+      updatePinDots();
+    }
+
+    function clearPin() {
+      pinBuffer = "";
+      updatePinDots();
+    }
+
+    async function verifyPin(pin) {
+      if (!GAS_API_URL || GAS_API_URL.includes("ใส่_WEB_APP_URL")) {
+        document.getElementById("pinError").textContent = "ยังไม่ได้ตั้งค่า GAS_API_URL ในไฟล์ admin.html";
+        document.getElementById("pinError").classList.remove("hidden");
+        clearPin();
+        return;
+      }
+
+      currentPin = pin;
+      const ok = await loadPlates(false);
+      if (ok) {
+        localStorage.setItem("dlt_plate_admin_pin", pin);
+        document.getElementById("pinScreen").classList.add("hidden");
+        document.getElementById("mainApp").classList.remove("hidden");
+      } else {
+        currentPin = "";
+        localStorage.removeItem("dlt_plate_admin_pin");
+        document.getElementById("pinError").textContent = "รหัส PIN ไม่ถูกต้อง กรุณาลองใหม่";
+        document.getElementById("pinError").classList.remove("hidden");
+        clearPin();
+      }
+    }
+
+    function logoutPin() {
+      localStorage.removeItem("dlt_plate_admin_pin");
+      currentPin = "";
+      pinBuffer = "";
+      updatePinDots();
+      document.getElementById("mainApp").classList.add("hidden");
+      document.getElementById("pinScreen").classList.remove("hidden");
+    }
+
+    // --- Data Loading ---
+    async function loadPlates(showFeedback) {
+      const btn = document.getElementById("btnRefresh");
+      if (btn) btn.textContent = "⏳...";
+      try {
+        const res = await callGas({ action: "adminListPlates", pin: currentPin });
+        if (btn) btn.textContent = "🔄 รีเฟรช";
+
+        if (!res || !res.success) {
+          if (res && res.authError) return false;
+          showToast((res && res.message) || "โหลดข้อมูลไม่สำเร็จ", true);
+          return false;
+        }
+
+        allItems = res.items || [];
+        updateCounters();
+        renderList();
+        if (showFeedback) showToast("อัปเดตข้อมูลล่าสุดแล้ว");
+        return true;
+      } catch (err) {
+        if (btn) btn.textContent = "🔄 รีเฟรช";
+        showToast("เชื่อมต่อเซิร์ฟเวอร์ไม่สำเร็จ", true);
+        return false;
+      }
+    }
+
+    function updateCounters() {
+      const pending = allItems.filter(x => !x.isNotified).length;
+      const notified = allItems.filter(x => x.isNotified).length;
+      document.getElementById("countPending").textContent = pending;
+      document.getElementById("countNotified").textContent = notified;
+    }
+
+    function switchTab(tab) {
+      currentTab = tab;
+      const isPending = tab === "pending";
+      document.getElementById("tabPending").className = isPending
+        ? "bg-white text-blue-900 font-bold py-2 px-3 rounded-xl text-xs shadow flex items-center justify-center gap-1.5 transition"
+        : "bg-white/15 text-white font-semibold py-2 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5 transition";
+      document.getElementById("tabNotified").className = !isPending
+        ? "bg-white text-blue-900 font-bold py-2 px-3 rounded-xl text-xs shadow flex items-center justify-center gap-1.5 transition"
+        : "bg-white/15 text-white font-semibold py-2 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5 transition";
+
+      document.getElementById("archiveOldBar").classList.toggle("hidden", isPending);
+      renderList();
+    }
+
+    // --- Numpad Controls ---
+    function appendDigit(d) {
+      const inp = document.getElementById("searchInput");
+      inp.value += d;
+      renderList();
+    }
+
+    function backspaceDigit() {
+      const inp = document.getElementById("searchInput");
+      inp.value = inp.value.slice(0, -1);
+      renderList();
+    }
+
+    function clearSearch() {
+      const inp = document.getElementById("searchInput");
+      inp.value = "";
+      renderList();
+    }
+
+    function toggleNumpad() {
+      numpadOpen = !numpadOpen;
+      document.getElementById("numpadDrawer").classList.toggle("hidden", !numpadOpen);
+      document.getElementById("listContainer").classList.toggle("pb-64", numpadOpen);
+      document.getElementById("listContainer").classList.toggle("pb-10", !numpadOpen);
+      document.getElementById("btnToggleNumpad").textContent = numpadOpen ? "⌨️ ซ่อนแป้น" : "🔢 เปิดแป้น";
+    }
+
+    // --- Render List ---
+    function renderList() {
+      const rawQ = document.getElementById("searchInput").value.trim();
+      document.getElementById("btnClearSearch").classList.toggle("hidden", !rawQ);
+
+      const qNorm = rawQ.replace(/[\s-]/g, "").toLowerCase();
+      const base = allItems.filter(item => currentTab === "pending" ? !item.isNotified : item.isNotified);
+
+      const filtered = qNorm
+        ? base.filter(item => {
+            const pNorm = (item.plate || "").replace(/[\s-]/g, "").toLowerCase();
+            const nNorm = (item.fullName || "").toLowerCase();
+            return pNorm.includes(qNorm) || nNorm.includes(qNorm);
+          })
+        : base;
+
+      const container = document.getElementById("listContainer");
+
+      if (!filtered.length) {
+        if (rawQ) {
+          // เช็กว่าอยู่ในอีกแท็บหนึ่งไหม จะได้แจ้งเจ้าหน้าที่ชัดเจน
+          const otherTab = allItems.filter(item => currentTab === "pending" ? item.isNotified : !item.isNotified)
+            .filter(item => (item.plate || "").replace(/[\s-]/g, "").toLowerCase().includes(qNorm));
+
+          const hint = otherTab.length
+            ? `<div class="mt-2 text-xs text-blue-700 font-semibold">💡 พบเลข "${rawQ}" อยู่ในแท็บ "${currentTab === 'pending' ? 'แจ้งแล้ว/รอปิด' : 'รอป้ายเข้า'}" (${otherTab.length} คัน)</div>`
+            : `<div class="mt-1 text-xs text-slate-400">เจ้าของรถอาจไม่ได้ลงทะเบียนแจ้งเตือนทาง LINE</div>`;
+
+          container.innerHTML = `
+            <div class="bg-white rounded-2xl p-6 text-center border border-slate-200 shadow-sm">
+              <div class="text-3xl mb-2">🔎</div>
+              <div class="text-sm font-bold text-slate-700">ไม่พบเลขทะเบียน "${rawQ}"</div>
+              ${hint}
+              <button type="button" onclick="clearSearch()" class="mt-4 bg-slate-800 text-white text-xs font-semibold px-4 py-2 rounded-xl">ล้างเลขเพื่อหาแผ่นถัดไป</button>
+            </div>
+          `;
+        } else {
+          container.innerHTML = `
+            <div class="bg-white rounded-2xl p-8 text-center border border-slate-200 text-slate-400 text-sm">
+              ${currentTab === 'pending' ? '🎉 ไม่มีรายการรอป้ายเข้าในขณะนี้' : '✅ ไม่มีรายการค้างปิดงาน'}
+            </div>
+          `;
+        }
+        return;
+      }
+
+      container.innerHTML = filtered.map(item => {
+        const sp = splitPlate(item.plate);
+        const isYellow = isYellowTruckPlate(item.plate);
+        const encodedUid = encodeURIComponent(item.uid);
+
+        if (currentTab === "pending") {
+          return `
+            <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200 flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="mini-plate ${isYellow ? 'truck-yellow' : ''} rounded-xl px-2.5 py-1.5 text-center shrink-0 min-w-[106px]">
+                  <div class="text-base font-bold text-slate-900 leading-tight">${sp.main}</div>
+                  <div class="text-[10px] font-semibold text-slate-700 truncate max-w-[102px]">${sp.prov}</div>
+                </div>
+                <div class="min-w-0">
+                  <div class="text-sm font-bold text-slate-800 truncate">${item.fullName || '-'}</div>
+                  <div class="text-[11px] text-slate-400">ลงทะเบียน: ${item.regDate}</div>
+                </div>
+              </div>
+              <button type="button" onclick="askNotify('${encodedUid}')"
+                class="bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-bold text-xs px-3.5 py-3 rounded-xl shadow shrink-0 transition">
+                🔔 แจ้งป้ายมา
+              </button>
+            </div>
+          `;
+        } else {
+          const ageBadge = item.daysNotified !== null
+            ? `<span class="text-[10px] px-1.5 py-0.5 rounded-md ${item.daysNotified >= 30 ? 'bg-red-100 text-red-700 font-semibold' : 'bg-slate-100 text-slate-600'}">แจ้งแล้ว ${item.daysNotified} วัน</span>`
+            : `<span class="text-[10px] px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-700">แจ้งรับแล้ว</span>`;
+
+          return `
+            <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200 flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="mini-plate ${isYellow ? 'truck-yellow' : ''} rounded-xl px-2.5 py-1.5 text-center shrink-0 min-w-[106px]">
+                  <div class="text-base font-bold text-slate-900 leading-tight">${sp.main}</div>
+                  <div class="text-[10px] font-semibold text-slate-700 truncate max-w-[102px]">${sp.prov}</div>
+                </div>
+                <div class="min-w-0">
+                  <div class="text-sm font-bold text-slate-800 truncate">${item.fullName || '-'}</div>
+                  <div class="flex items-center gap-1.5 mt-0.5 flex-wrap">
+                    ${ageBadge}
+                    ${item.notifiedDate ? `<span class="text-[10px] text-slate-400">(${item.notifiedDate})</span>` : ''}
+                  </div>
+                </div>
+              </div>
+              <button type="button" onclick="askArchive('${encodedUid}')"
+                class="bg-slate-800 hover:bg-slate-900 active:scale-95 text-white font-bold text-xs px-3 py-3 rounded-xl shadow shrink-0 transition">
+                ✅ ปิดงาน
+              </button>
+            </div>
+          `;
+        }
+      }).join("");
+    }
+
+    // --- Modal & Actions ---
+    function openModal(config) {
+      document.getElementById("modalIcon").textContent = config.icon;
+      document.getElementById("modalTitle").textContent = config.title;
+      document.getElementById("modalSub").textContent = config.sub;
+
+      const sp = splitPlate(config.item.plate);
+      document.getElementById("modalPlateBox").classList.toggle("truck-yellow", isYellowTruckPlate(config.item.plate));
+      document.getElementById("modalPlateMain").textContent = sp.main;
+      document.getElementById("modalPlateProv").textContent = sp.prov;
+      document.getElementById("modalOwner").textContent = config.item.fullName || "-";
+
+      const btn = document.getElementById("modalConfirmBtn");
+      btn.textContent = config.btnText;
+      btn.className = config.btnClass;
+      btn.disabled = false;
+      btn.onclick = config.onConfirm;
+
+      document.getElementById("confirmModal").classList.remove("hidden");
+    }
+
+    function closeModal() {
+      document.getElementById("confirmModal").classList.add("hidden");
+    }
+
+    function askNotify(encodedUid) {
+      const uid = decodeURIComponent(encodedUid);
+      const item = allItems.find(x => x.uid === uid);
+      if (!item) return;
+
+      openModal({
+        icon: "🔔",
+        title: "ยืนยันส่ง LINE แจ้งป้ายมาแล้ว?",
+        sub: "ระบบจะส่งการ์ดแจ้งรับป้ายเข้า LINE ประชาชนทันที (ใช้ 1 โควต้า)",
+        item: item,
+        btnText: "ส่งแจ้งเตือนเลย",
+        btnClass: "bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl text-sm shadow",
+        onConfirm: async () => {
+          const btn = document.getElementById("modalConfirmBtn");
+          btn.disabled = true;
+          btn.textContent = "⏳ กำลังส่ง...";
+          const res = await callGas({ action: "adminNotifyPlate", pin: currentPin, uid: item.uid });
+          closeModal();
+          if (res && res.success) {
+            item.isNotified = true;
+            item.notifiedDate = res.notifiedDate || "";
+            item.daysNotified = 0;
+            updateCounters();
+            clearSearch(); // ล้างเลขทันทีพร้อมจิ้มแผ่นต่อไป
+            showToast(`✅ แจ้งเตือน ${item.plate} เรียบร้อยแล้ว`);
+          } else {
+            showToast((res && res.message) || "ส่งแจ้งเตือนไม่สำเร็จ", true);
+          }
+        }
+      });
+    }
+
+    function askArchive(encodedUid) {
+      const uid = decodeURIComponent(encodedUid);
+      const item = allItems.find(x => x.uid === uid);
+      if (!item) return;
+
+      openModal({
+        icon: "✅",
+        title: "ยืนยันปิดงานรับป้ายแล้ว?",
+        sub: "ย้ายข้อมูลไปเก็บในชีต 'ประวัติรับป้าย' (ไม่เสียโควต้า LINE)",
+        item: item,
+        btnText: "ปิดงานเลย",
+        btnClass: "bg-slate-800 hover:bg-slate-900 text-white font-bold py-3 rounded-xl text-sm shadow",
+        onConfirm: async () => {
+          const btn = document.getElementById("modalConfirmBtn");
+          btn.disabled = true;
+          btn.textContent = "⏳ กำลังบันทึก...";
+          const res = await callGas({ action: "adminArchivePlate", pin: currentPin, uid: item.uid });
+          closeModal();
+          if (res && res.success) {
+            allItems = allItems.filter(x => x.uid !== item.uid);
+            updateCounters();
+            clearSearch();
+            showToast(`🗂️ ปิดงาน ${item.plate} ลงชีตประวัติเรียบร้อย`);
+          } else {
+            showToast((res && res.message) || "ปิดงานไม่สำเร็จ", true);
+          }
+        }
+      });
+    }
+
+    async function archiveOldItems() {
+      if (!confirm("ต้องการย้ายรายการที่แจ้งเตือนแล้วค้างเกิน 30 วัน ลงชีต 'ประวัติรับป้าย' ทั้งหมดใช่ไหมครับ?")) return;
+      showToast("⏳ กำลังเคลียร์รายการค้าง...");
+      const res = await callGas({ action: "adminArchiveOld", pin: currentPin, days: 30 });
+      if (res && res.success) {
+        showToast(`🧹 ย้ายเก็บประวัติเรียบร้อย ${res.archivedCount} คัน`);
+        await loadPlates(false);
+      } else {
+        showToast((res && res.message) || "ดำเนินการไม่สำเร็จ", true);
+      }
+    }
+
+    // รองรับการกดคีย์บอร์ดตัวเลขบนคอมพิวเตอร์ด้วย
+    document.addEventListener("keydown", (e) => {
+      if (!document.getElementById("pinScreen").classList.contains("hidden")) {
+        if (/^[0-9]$/.test(e.key)) tapPin(e.key);
+        else if (e.key === "Backspace") backPin();
+      } else if (document.getElementById("confirmModal").classList.contains("hidden")) {
+        if (document.activeElement !== document.getElementById("searchInput")) {
+          if (/^[0-9]$/.test(e.key)) appendDigit(e.key);
+          else if (e.key === "Backspace") backspaceDigit();
+          else if (e.key === "Escape") clearSearch();
+        }
+      }
+    });
+
+    // ล็อกอินอัตโนมัติถ้าเคยจำ PIN ไว้แล้ว
+    if (currentPin) {
+      verifyPin(currentPin);
+    }
+  </script>
+</body>
+</html>
