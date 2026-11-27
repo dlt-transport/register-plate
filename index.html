@@ -173,19 +173,16 @@
         <div class="relative" id="provinceComboWrap">
           <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm pointer-events-none">🔍</span>
           <input id="provinceSearch" type="text" autocomplete="off"
-            placeholder="พิมพ์ค้นหาจังหวัด เช่น เชียง, นคร, กทม..."
+            placeholder="แตะเพื่อพิมพ์ค้นหาจังหวัด เช่น เชียง, นคร, กทม..."
             onfocus="openProvinceDropdown(true)"
+            onclick="openProvinceDropdown(true)"
             oninput="filterProvinceDropdown()"
-            class="w-full border-2 border-slate-200 focus:border-blue-600 rounded-xl py-2.5 pl-9 pr-9 text-sm bg-slate-50 focus:bg-white focus:outline-none font-medium">
-          <button type="button" id="clearProvBtn" onclick="clearProvinceSearch()" title="ล้างเพื่อพิมพ์ค้นหา"
-            class="absolute right-2.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-600 text-xs flex items-center justify-center">
-            ✕
-          </button>
+            class="w-full border-2 border-slate-200 focus:border-blue-600 rounded-xl py-2.5 pl-9 pr-3 text-sm bg-slate-50 focus:bg-white focus:outline-none font-medium">
 
           <!-- รายการจังหวัดที่เด้งลงมาให้แตะเลือก -->
           <div id="provinceDropdown" class="hidden absolute left-0 right-0 mt-1.5 bg-white border border-slate-200 rounded-2xl shadow-xl max-h-56 overflow-y-auto z-30 divide-y divide-slate-100"></div>
         </div>
-        <div class="text-[11px] text-slate-400 mt-1">แตะช่องด้านบนหรือกด ✕ เพื่อพิมพ์ค้นหาจากครบทั้ง 77 จังหวัด</div>
+        <div class="text-[11px] text-slate-400 mt-1">แตะช่องด้านบนเพื่อพิมพ์ค้นหา</div>
       </div>
 
       <!-- 5) ชื่อ - นามสกุล -->
@@ -357,11 +354,16 @@
       }).join("");
     }
 
-    function openProvinceDropdown(showAllFirst) {
+    function openProvinceDropdown(clearSelected) {
       const input = document.getElementById("provinceSearch");
       const q = input.value.trim();
-      // ถ้าข้อความในช่องคือจังหวัดที่เลือกอยู่แล้ว ให้โชว์ครบทั้ง 77 จังหวัดเพื่อให้เลือกเปลี่ยนง่าย
-      if (showAllFirst && (!q || q === state.province)) {
+
+      // แตะช่องปุ๊บ ล้างชื่อจังหวัดเดิมออกให้พิมพ์ค้นหาได้ทันที
+      if (clearSelected && q === state.province) {
+        input.value = "";
+        input.placeholder = `เลือกอยู่: ${state.province} (พิมพ์ชื่อจังหวัดใหม่...)`;
+        renderProvinceList(PROVINCE_ITEMS);
+      } else if (!q) {
         renderProvinceList(PROVINCE_ITEMS);
       } else {
         filterProvinceDropdown();
