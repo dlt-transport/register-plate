@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>ลงทะเบียนแจ้งเตือนรับแผ่นป้ายทะเบียน</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Kanit', sans-serif;
+      background: linear-gradient(160deg, #eff6ff 0%, #f8fafc 55%, #ecfdf5 100%);
+    }
+    .plate-card {
+      background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+      border: 3px solid #1e293b;
+      box-shadow: 0 8px 20px -6px rgba(15, 23, 42, 0.25), inset 0 0 0 2px #cbd5e1;
+      position: relative;
+    }
+    .plate-card.truck-style {
+      background: linear-gradient(180deg, #fefce8 0%, #fef08a 100%);
+      border-color: #1e293b;
+      box-shadow: 0 8px 20px -6px rgba(161, 98, 7, 0.25), inset 0 0 0 2px #fde047;
+    }
+    .screw-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 9999px;
+      background: #94a3b8;
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.4);
+    }
+    .chip-active {
+      background-color: #1d4ed8 !important;
+      color: #ffffff !important;
+      border-color: #1d4ed8 !important;
+      box-shadow: 0 2px 6px rgba(29, 78, 216, 0.28);
+    }
+    .type-active {
+      background-color: #0f172a !important;
+      color: #ffffff !important;
+      border-color: #0f172a !important;
+    }
+  </style>
+</head>
+<body class="min-h-screen text-slate-800 pb-8">
+
+  <!-- Header -->
+  <header class="bg-gradient-to-r from-blue-900 via-blue-800 to-teal-700 text-white pt-5 pb-12 px-4 shadow-md">
+    <div class="max-w-md mx-auto text-center">
+      <div class="inline-flex items-center gap-1.5 bg-white/15 backdrop-blur-sm px-3 py-1 rounded-full text-[11px] font-medium tracking-wide">
+        <span>สำนักงานขนส่งจังหวัดมหาสารคาม สาขาอำเภอพยัคฆภูมิพิสัย</span>
+      </div>
+      <h1 class="text-xl font-bold mt-2">ลงทะเบียนรับแจ้งเตือนแผ่นป้ายทะเบียน</h1>
+      <p class="text-xs text-blue-100 mt-0.5">กรอกครบครั้งเดียว ระบบแจ้งเตือนเข้า LINE ทันทีเมื่อป้ายมาถึง</p>
+    </div>
+  </header>
+
+  <main class="max-w-md mx-auto px-4 -mt-8">
+
+    <!-- Loading Overlay -->
+    <div id="loadingBox" class="bg-white rounded-3xl p-8 shadow-lg border border-slate-100 text-center space-y-3">
+      <div class="w-10 h-10 border-4 border-blue-200 border-t-blue-700 rounded-full animate-spin mx-auto"></div>
+      <div class="text-sm font-medium text-slate-600">กำลังเชื่อมต่อบัญชี LINE...</div>
+    </div>
+
+    <!-- Already Registered Card -->
+    <section id="existingCard" class="hidden bg-white rounded-3xl p-6 shadow-xl border border-slate-100 text-center space-y-4">
+      <div id="existingIcon" class="text-5xl">📋</div>
+      <h2 class="text-xl font-bold text-blue-900">ท่านลงทะเบียนไว้ในระบบแล้ว</h2>
+      <div class="plate-card rounded-2xl py-4 px-5 max-w-[270px] mx-auto">
+        <div class="flex justify-between mb-1">
+          <span class="screw-dot"></span>
+          <span class="screw-dot"></span>
+        </div>
+        <div id="existPlateMain" class="text-3xl font-bold tracking-wider text-slate-900 leading-tight">-</div>
+        <div id="existPlateProv" class="text-base font-semibold text-slate-700 mt-0.5">-</div>
+      </div>
+      <div class="bg-slate-50 rounded-2xl p-3.5 text-sm space-y-1.5 border border-slate-200">
+        <div><span class="text-slate-500">ชื่อผู้ลงทะเบียน:</span> <b id="existName" class="text-slate-800">-</b></div>
+        <div id="existStatusBadge" class="inline-block mt-1 px-3 py-1 rounded-full text-xs font-semibold"></div>
+      </div>
+      <button type="button" onclick="closeLiffWindow()" class="w-full bg-slate-800 hover:bg-slate-900 text-white font-semibold py-3.5 rounded-2xl text-sm shadow-md">
+        ปิดหน้าต่าง
+      </button>
+    </section>
+
+    <!-- Registration Form Card -->
+    <section id="formCard" class="hidden bg-white rounded-3xl p-5 shadow-xl border border-slate-100 space-y-5">
+
+      <!-- Preview Banner (แสดงเฉพาะตอนทดสอบนอก LINE) -->
+      <div id="previewNotice" class="hidden bg-amber-50 border border-amber-200 text-amber-800 rounded-xl px-3 py-2 text-[11px] text-center">
+        โหมดตัวอย่างหน้าเว็บ (เมื่อเปิดผ่าน LINE LIFF จะดึงบัญชี LINE อัตโนมัติ)
+      </div>
+
+      <!-- 1) Live License Plate Preview -->
+      <div class="pt-1">
+        <div class="text-[11px] text-center text-slate-400 mb-2">ตัวอย่างป้ายทะเบียนที่จะบันทึกในระบบ</div>
+        <div id="platePreviewBox" class="plate-card rounded-2xl py-3.5 px-5 max-w-[280px] mx-auto text-center transition-all">
+          <div class="flex justify-between mb-1">
+            <span class="screw-dot"></span>
+            <span class="screw-dot"></span>
+          </div>
+          <div id="previewNumber" class="text-3xl font-bold tracking-wider text-slate-900 leading-tight">กข 1234</div>
+          <div id="previewProvince" class="text-base font-semibold text-slate-700 mt-0.5">มหาสารคาม</div>
+        </div>
+      </div>
+
+      <!-- 2) ประเภทป้ายทะเบียน -->
+      <div>
+        <label class="block text-xs font-semibold text-slate-600 mb-2">1. เลือกรูปแบบแผ่นป้ายทะเบียน</label>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" id="btnTypeCar" onclick="setPlateType('car')" class="type-active border border-slate-300 rounded-xl py-2.5 px-2 text-xs font-semibold transition">
+            🚗 รถยนต์ / จยย. ทั่วไป
+          </button>
+          <button type="button" id="btnTypeTruck" onclick="setPlateType('truck')" class="bg-slate-50 text-slate-700 border border-slate-300 rounded-xl py-2.5 px-2 text-xs font-semibold transition">
+            🚚 รถบรรทุก / โดยสาร (70-)
+          </button>
+        </div>
+      </div>
+
+      <!-- 3) ช่องกรอกหมวดอักษร + ตัวเลข -->
+      <div>
+        <label class="block text-xs font-semibold text-slate-600 mb-2">2. ระบุหมวดอักษร และหมายเลขทะเบียน <span class="text-red-500">*</span></label>
+
+        <!-- โหมดป้ายทั่วไป -->
+        <div id="carInputs" class="grid grid-cols-5 gap-2.5 items-center">
+          <div class="col-span-2">
+            <input id="carPrefix" type="text" maxlength="5" autocomplete="off" placeholder="เช่น 1กข"
+              oninput="handlePlateInput()"
+              class="w-full text-center text-lg font-bold border-2 border-slate-200 focus:border-blue-600 rounded-xl py-2.5 px-2 focus:outline-none bg-slate-50 focus:bg-white">
+            <div class="text-[11px] text-center text-slate-400 mt-1">หมวดอักษร</div>
+          </div>
+          <div class="col-span-3">
+            <input id="carNumber" type="text" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="เช่น 1234"
+              oninput="handlePlateInput()"
+              class="w-full text-center text-lg font-bold border-2 border-slate-200 focus:border-blue-600 rounded-xl py-2.5 px-2 focus:outline-none bg-slate-50 focus:bg-white">
+            <div class="text-[11px] text-center text-slate-400 mt-1">เลขทะเบียน (1–4 หลัก)</div>
+          </div>
+        </div>
+
+        <!-- โหมดป้ายรถบรรทุก/โดยสาร -->
+        <div id="truckInputs" class="hidden grid grid-cols-11 gap-2 items-start">
+          <div class="col-span-4">
+            <input id="truckFront" type="text" inputmode="numeric" maxlength="3" autocomplete="off" placeholder="70"
+              oninput="handlePlateInput()"
+              class="w-full text-center text-lg font-bold border-2 border-slate-200 focus:border-blue-600 rounded-xl py-2.5 px-2 focus:outline-none bg-slate-50 focus:bg-white">
+            <div class="text-[11px] text-center text-slate-400 mt-1">เลขหน้า (2–3 หลัก)</div>
+          </div>
+          <div class="col-span-1 text-center text-2xl font-bold text-slate-400 pt-2">-</div>
+          <div class="col-span-6">
+            <input id="truckBack" type="text" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="4829"
+              oninput="handlePlateInput()"
+              class="w-full text-center text-lg font-bold border-2 border-slate-200 focus:border-blue-600 rounded-xl py-2.5 px-2 focus:outline-none bg-slate-50 focus:bg-white">
+            <div class="text-[11px] text-center text-slate-400 mt-1">เลขหลัง (1–4 หลัก)</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4) จังหวัดทะเบียน -->
+      <div>
+        <label class="block text-xs font-semibold text-slate-600 mb-2">3. จังหวัดบนแผ่นป้ายทะเบียน <span class="text-red-500">*</span></label>
+        <div class="flex flex-wrap gap-1.5 mb-2.5" id="quickProvinceGroup">
+          <button type="button" data-prov="มหาสารคาม" class="chip-active border border-slate-300 bg-white rounded-full px-3 py-1 text-xs font-medium transition">มหาสารคาม</button>
+          <button type="button" data-prov="กรุงเทพมหานคร" class="border border-slate-300 bg-white rounded-full px-3 py-1 text-xs font-medium transition">กรุงเทพมหานคร</button>
+          <button type="button" data-prov="ร้อยเอ็ด" class="border border-slate-300 bg-white rounded-full px-3 py-1 text-xs font-medium transition">ร้อยเอ็ด</button>
+          <button type="button" data-prov="ขอนแก่น" class="border border-slate-300 bg-white rounded-full px-3 py-1 text-xs font-medium transition">ขอนแก่น</button>
+          <button type="button" data-prov="สุรินทร์" class="border border-slate-300 bg-white rounded-full px-3 py-1 text-xs font-medium transition">สุรินทร์</button>
+          <button type="button" data-prov="บุรีรัมย์" class="border border-slate-300 bg-white rounded-full px-3 py-1 text-xs font-medium transition">บุรีรัมย์</button>
+        </div>
+        <select id="provinceSelect" onchange="onProvinceDropdownChange()" class="w-full border-2 border-slate-200 focus:border-blue-600 rounded-xl py-2.5 px-3 text-sm bg-slate-50 focus:bg-white focus:outline-none"></select>
+      </div>
+
+      <!-- 5) ชื่อ - นามสกุล -->
+      <div class="border-t border-slate-100 pt-4">
+        <label class="block text-xs font-semibold text-slate-600 mb-2">4. ชื่อ – นามสกุล (เจ้าของรถหรือผู้รับป้าย) <span class="text-red-500">*</span></label>
+        <div class="flex gap-1.5 mb-2.5" id="prefixGroup">
+          <button type="button" data-prefix="นาย" class="border border-slate-300 bg-white rounded-lg px-3 py-1 text-xs font-medium transition">นาย</button>
+          <button type="button" data-prefix="นาง" class="border border-slate-300 bg-white rounded-lg px-3 py-1 text-xs font-medium transition">นาง</button>
+          <button type="button" data-prefix="น.ส." class="border border-slate-300 bg-white rounded-lg px-3 py-1 text-xs font-medium transition">น.ส.</button>
+          <button type="button" data-prefix="" class="chip-active border border-slate-300 bg-white rounded-lg px-3 py-1 text-xs font-medium transition">ไม่ระบุ</button>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <input id="firstName" type="text" autocomplete="given-name" placeholder="ชื่อจริง"
+            class="w-full border-2 border-slate-200 focus:border-blue-600 rounded-xl py-2.5 px-3 text-sm bg-slate-50 focus:bg-white focus:outline-none">
+          <input id="lastName" type="text" autocomplete="family-name" placeholder="นามสกุล"
+            class="w-full border-2 border-slate-200 focus:border-blue-600 rounded-xl py-2.5 px-3 text-sm bg-slate-50 focus:bg-white focus:outline-none">
+        </div>
+      </div>
+
+      <!-- Error Message -->
+      <div id="errorMsg" class="hidden bg-red-50 border border-red-200 text-red-700 rounded-xl p-3 text-xs font-medium"></div>
+
+      <!-- Submit Button -->
+      <button type="button" id="submitBtn" onclick="submitRegistration()"
+        class="w-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-bold py-4 rounded-2xl text-base shadow-lg shadow-emerald-600/20 active:scale-[0.99] transition">
+        ✅ ยืนยันลงทะเบียนรับแจ้งเตือน
+      </button>
+
+    </section>
+
+    <!-- Success Card -->
+    <section id="successCard" class="hidden bg-white rounded-3xl p-6 shadow-xl border border-slate-100 text-center space-y-4">
+      <div class="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center text-3xl mx-auto">✓</div>
+      <div>
+        <h2 class="text-xl font-bold text-emerald-700">ลงทะเบียนสำเร็จเรียบร้อย!</h2>
+        <p class="text-xs text-slate-500 mt-1">เมื่อแผ่นป้ายทะเบียนมาถึงสำนักงาน ระบบจะแจ้งเตือนเข้าแชท LINE ของท่านโดยอัตโนมัติ</p>
+      </div>
+      <div id="donePlateBox" class="plate-card rounded-2xl py-3.5 px-5 max-w-[270px] mx-auto">
+        <div class="flex justify-between mb-1">
+          <span class="screw-dot"></span>
+          <span class="screw-dot"></span>
+        </div>
+        <div id="donePlateMain" class="text-3xl font-bold tracking-wider text-slate-900 leading-tight">-</div>
+        <div id="donePlateProv" class="text-base font-semibold text-slate-700 mt-0.5">-</div>
+      </div>
+      <div class="bg-slate-50 rounded-2xl p-3.5 text-sm border border-slate-200 space-y-1">
+        <div><span class="text-slate-500">ชื่อ-นามสกุล:</span> <b id="doneFullName" class="text-slate-800">-</b></div>
+        <div class="text-xs text-slate-400">ระยะเวลาผลิตและจัดส่งโดยประมาณ 15 วันทำการ</div>
+      </div>
+      <button type="button" onclick="closeLiffWindow()" class="w-full bg-blue-800 hover:bg-blue-900 text-white font-semibold py-3.5 rounded-2xl text-sm shadow-md">
+        เสร็จสิ้น / กลับไปหน้าแชท LINE
+      </button>
+    </section>
+
+  </main>
+
+  <script>
+    // ============================================================
+    // ⚙️ ตั้งค่า 2 บรรทัดนี้ก่อนใช้งานจริง
+    // ============================================================
+    const LIFF_ID = "ใส่_LIFF_ID_ตรงนี้"; // เช่น "2001234567-AbCdEfGh"
+    const GAS_API_URL = "ใส่_WEB_APP_URL_บอทป้ายทะเบียน_ตรงนี้"; // ลิงก์ลงท้ายด้วย /exec ของโปรเจกต์บอทป้ายทะเบียน
+
+    const ALL_PROVINCES = [
+      "กรุงเทพมหานคร","กระบี่","กาญจนบุรี","กาฬสินธุ์","กำแพงเพชร","ขอนแก่น","จันทบุรี","ฉะเชิงเทรา","ชลบุรี","ชัยนาท",
+      "ชัยภูมิ","ชุมพร","เชียงราย","เชียงใหม่","ตรัง","ตราด","ตาก","นครนายก","นครปฐม","นครพนม",
+      "นครราชสีมา","นครศรีธรรมราช","นครสวรรค์","นนทบุรี","นราธิวาส","น่าน","บึงกาฬ","บุรีรัมย์","ปทุมธานี","ประจวบคีรีขันธ์",
+      "ปราจีนบุรี","ปัตตานี","พระนครศรีอยุธยา","พะเยา","พังงา","พัทลุง","พิจิตร","พิษณุโลก","เพชรบุรี","เพชรบูรณ์",
+      "แพร่","ภูเก็ต","มหาสารคาม","มุกดาหาร","แม่ฮ่องสอน","ยโสธร","ยะลา","ร้อยเอ็ด","ระนอง","ระยอง",
+      "ราชบุรี","ลพบุรี","ลำปาง","ลำพูน","เลย","ศรีสะเกษ","สกลนคร","สงขลา","สตูล","สมุทรปราการ",
+      "สมุทรสงคราม","สมุทรสาคร","สระแก้ว","สระบุรี","สิงห์บุรี","สุโขทัย","สุพรรณบุรี","สุราษฎร์ธานี","สุรินทร์","หนองคาย",
+      "หนองบัวลำภู","อ่างทอง","อำนาจเจริญ","อุดรธานี","อุตรดิตถ์","อุทัยธานี","อุบลราชธานี"
+    ];
+
+    const state = {
+      userId: "",
+      plateType: "car",
+      province: "มหาสารคาม",
+      namePrefix: "",
+      isPreviewMode: false
+    };
+
+    // เติมรายชื่อจังหวัดทั้ง 77 จังหวัด
+    function initProvinceDropdown() {
+      const sel = document.getElementById("provinceSelect");
+      sel.innerHTML = ALL_PROVINCES.map(p => `<option value="${p}" ${p === state.province ? "selected" : ""}>${p}</option>`).join("");
+    }
+
+    function selectProvince(prov) {
+      state.province = prov;
+      document.getElementById("provinceSelect").value = prov;
+      document.querySelectorAll("#quickProvinceGroup button").forEach(b => {
+        b.classList.toggle("chip-active", b.dataset.prov === prov);
+      });
+      updatePlatePreview();
+    }
+
+    function onProvinceDropdownChange() {
+      selectProvince(document.getElementById("provinceSelect").value);
+    }
+
+    document.querySelectorAll("#quickProvinceGroup button").forEach(btn => {
+      btn.addEventListener("click", () => selectProvince(btn.dataset.prov));
+    });
+
+    document.querySelectorAll("#prefixGroup button").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#prefixGroup button").forEach(b => b.classList.remove("chip-active"));
+        btn.classList.add("chip-active");
+        state.namePrefix = btn.dataset.prefix;
+      });
+    });
+
+    function setPlateType(type) {
+      state.plateType = type;
+      const isTruck = type === "truck";
+      document.getElementById("carInputs").classList.toggle("hidden", isTruck);
+      document.getElementById("truckInputs").classList.toggle("hidden", !isTruck);
+      document.getElementById("btnTypeCar").classList.toggle("type-active", !isTruck);
+      document.getElementById("btnTypeTruck").classList.toggle("type-active", isTruck);
+      document.getElementById("platePreviewBox").classList.toggle("truck-style", isTruck);
+      updatePlatePreview();
+    }
+
+    function toArabicDigits(str) {
+      return (str || "").replace(/[๐-๙]/g, d => "๐๑๒๓๔๕๖๗๘๙".indexOf(d));
+    }
+
+    function handlePlateInput() {
+      const carPref = document.getElementById("carPrefix");
+      const carNum = document.getElementById("carNumber");
+      const tFront = document.getElementById("truckFront");
+      const tBack = document.getElementById("truckBack");
+
+      carPref.value = toArabicDigits(carPref.value).replace(/[^0-9ก-ฮ]/g, "");
+      carNum.value = toArabicDigits(carNum.value).replace(/[^0-9]/g, "");
+      tFront.value = toArabicDigits(tFront.value).replace(/[^0-9]/g, "");
+      tBack.value = toArabicDigits(tBack.value).replace(/[^0-9]/g, "");
+      updatePlatePreview();
+    }
+
+    function updatePlatePreview() {
+      const numEl = document.getElementById("previewNumber");
+      const provEl = document.getElementById("previewProvince");
+      provEl.textContent = state.province;
+
+      if (state.plateType === "truck") {
+        const f = document.getElementById("truckFront").value || "70";
+        const b = document.getElementById("truckBack").value || "4829";
+        numEl.textContent = `${f}-${b}`;
+      } else {
+        const p = document.getElementById("carPrefix").value || "กข";
+        const n = document.getElementById("carNumber").value || "1234";
+        numEl.textContent = `${p} ${n}`;
+      }
+    }
+
+    function showError(msg) {
+      const box = document.getElementById("errorMsg");
+      if (!msg) {
+        box.classList.add("hidden");
+        return;
+      }
+      box.textContent = "⚠️ " + msg;
+      box.classList.remove("hidden");
+    }
+
+    function buildFormattedPlate() {
+      if (state.plateType === "truck") {
+        const f = document.getElementById("truckFront").value.trim();
+        const b = document.getElementById("truckBack").value.trim();
+        if (!/^\d{2,3}$/.test(f)) return { ok: false, error: "กรุณากรอกเลขหน้า 2–3 หลัก (เช่น 70 หรือ 80)" };
+        if (!/^\d{1,4}$/.test(b)) return { ok: false, error: "กรุณากรอกเลขหลัง 1–4 หลัก (เช่น 4829)" };
+        return { ok: true, main: `${f}-${b}`, full: `${f}-${b} ${state.province}` };
+      } else {
+        const p = document.getElementById("carPrefix").value.trim();
+        const n = document.getElementById("carNumber").value.trim();
+        if (!/^(\d{0,2}[ก-ฮ]{1,3})$/.test(p)) return { ok: false, error: "หมวดอักษรไม่ถูกต้อง (ตัวอย่างที่ถูกต้อง: กก, 1กข, ขคธ)" };
+        if (!/^\d{1,4}$/.test(n)) return { ok: false, error: "กรุณากรอกเลขทะเบียน 1–4 หลัก (เช่น 1234)" };
+        return { ok: true, main: `${p} ${n}`, full: `${p} ${n} ${state.province}` };
+      }
+    }
+
+    function buildFullName() {
+      const fn = document.getElementById("firstName").value.trim().replace(/\s+/g, " ");
+      const ln = document.getElementById("lastName").value.trim().replace(/\s+/g, " ");
+      if (!fn || !ln) return { ok: false, error: "กรุณากรอกทั้งชื่อจริงและนามสกุลให้ครบถ้วน" };
+      if (/\d/.test(fn + ln)) return { ok: false, error: "ชื่อและนามสกุลไม่ควรมีตัวเลข" };
+      const prefix = state.namePrefix ? state.namePrefix : "";
+      const fullName = `${prefix}${fn} ${ln}`.trim();
+      return { ok: true, fullName };
+    }
+
+    async function callGasApi(payload) {
+      const res = await fetch(GAS_API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(payload)
+      });
+      return await res.json();
+    }
+
+    async function submitRegistration() {
+      showError("");
+
+      const plateRes = buildFormattedPlate();
+      if (!plateRes.ok) return showError(plateRes.error);
+
+      const nameRes = buildFullName();
+      if (!nameRes.ok) return showError(nameRes.error);
+
+      const btn = document.getElementById("submitBtn");
+      btn.disabled = true;
+      btn.textContent = "⏳ กำลังบันทึกข้อมูล...";
+
+      // โหมดตัวอย่างเมื่อเปิดทดสอบนอก LINE
+      if (state.isPreviewMode) {
+        setTimeout(() => {
+          showSuccessScreen(plateRes.main, state.province, nameRes.fullName);
+        }, 400);
+        return;
+      }
+
+      try {
+        const result = await callGasApi({
+          action: "registerPlateLIFF",
+          userId: state.userId,
+          plate: plateRes.full,
+          fullName: nameRes.fullName
+        });
+
+        if (result && result.success) {
+          showSuccessScreen(plateRes.main, state.province, nameRes.fullName);
+        } else {
+          showError((result && result.message) || "ไม่สามารถลงทะเบียนได้ กรุณาลองใหม่อีกครั้ง");
+          btn.disabled = false;
+          btn.textContent = "✅ ยืนยันลงทะเบียนรับแจ้งเตือน";
+        }
+      } catch (err) {
+        showError("เชื่อมต่อระบบไม่สำเร็จ กรุณาลองใหม่อีกครั้ง");
+        btn.disabled = false;
+        btn.textContent = "✅ ยืนยันลงทะเบียนรับแจ้งเตือน";
+      }
+    }
+
+    function showSuccessScreen(mainPlate, prov, fullName) {
+      document.getElementById("formCard").classList.add("hidden");
+      document.getElementById("donePlateBox").classList.toggle("truck-style", state.plateType === "truck");
+      document.getElementById("donePlateMain").textContent = mainPlate;
+      document.getElementById("donePlateProv").textContent = prov;
+      document.getElementById("doneFullName").textContent = fullName;
+      document.getElementById("successCard").classList.remove("hidden");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function showExistingScreen(info) {
+      const parts = (info.plate || "").trim().split(/\s+/);
+      const prov = parts.length > 1 ? parts.pop() : "";
+      const main = parts.join(" ");
+
+      document.getElementById("existPlateMain").textContent = main || info.plate;
+      document.getElementById("existPlateProv").textContent = prov;
+      document.getElementById("existName").textContent = info.fullName || "-";
+
+      const badge = document.getElementById("existStatusBadge");
+      if (info.isReady) {
+        document.getElementById("existingIcon").textContent = "🎉";
+        badge.textContent = "📢 ป้ายทะเบียนมาถึงแล้ว ติดต่อรับที่สำนักงานได้เลยครับ";
+        badge.className = "inline-block mt-1 px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800";
+      } else {
+        document.getElementById("existingIcon").textContent = "⏳";
+        badge.textContent = "อยู่ระหว่างผลิตและจัดส่ง (จะแจ้งเตือนเมื่อป้ายมาถึง)";
+        badge.className = "inline-block mt-1 px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800";
+      }
+
+      document.getElementById("loadingBox").classList.add("hidden");
+      document.getElementById("existingCard").classList.remove("hidden");
+    }
+
+    function closeLiffWindow() {
+      if (typeof liff !== "undefined" && liff.isInClient()) {
+        liff.closeWindow();
+      } else {
+        location.reload();
+      }
+    }
+
+    async function initApp() {
+      initProvinceDropdown();
+      updatePlatePreview();
+
+      // หากยังไม่ได้ใส่ LIFF_ID ให้เปิดโหมดตัวอย่างเพื่อให้ดูดีไซน์ได้ทันที
+      if (!LIFF_ID || LIFF_ID.includes("ใส่_LIFF_ID")) {
+        state.isPreviewMode = true;
+        document.getElementById("loadingBox").classList.add("hidden");
+        document.getElementById("previewNotice").classList.remove("hidden");
+        document.getElementById("formCard").classList.remove("hidden");
+        return;
+      }
+
+      try {
+        await liff.init({ liffId: LIFF_ID });
+        if (!liff.isLoggedIn()) {
+          liff.login();
+          return;
+        }
+        const profile = await liff.getProfile();
+        state.userId = profile.userId;
+
+        // เช็กว่าเคยลงทะเบียนไว้แล้วหรือไม่
+        if (GAS_API_URL && !GAS_API_URL.includes("ใส่_WEB_APP_URL")) {
+          const check = await callGasApi({ action: "checkPlateStatusLIFF", userId: state.userId });
+          if (check && check.registered) {
+            showExistingScreen(check);
+            return;
+          }
+        }
+
+        document.getElementById("loadingBox").classList.add("hidden");
+        document.getElementById("formCard").classList.remove("hidden");
+      } catch (err) {
+        document.getElementById("loadingBox").classList.add("hidden");
+        document.getElementById("formCard").classList.remove("hidden");
+        showError("ไม่สามารถดึงข้อมูลบัญชี LINE ได้ กรุณาเปิดผ่านแอป LINE อีกครั้ง");
+      }
+    }
+
+    initApp();
+  </script>
+</body>
+</html>
