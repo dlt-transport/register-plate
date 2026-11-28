@@ -709,17 +709,17 @@
       document.getElementById("confirmModal").classList.add("hidden");
     }
 
-    function askNotify(encodedUid) {
+        function askNotify(encodedUid) {
       const uid = decodeURIComponent(encodedUid);
       const item = allItems.find(x => x.uid === uid);
       if (!item) return;
 
       openModal({
         icon: "🔔",
-        title: "ยืนยันส่ง LINE แจ้งป้ายมาแล้ว?",
-        sub: "ระบบจะส่งการ์ดแจ้งรับป้ายเข้า LINE ประชาชนทันที (ใช้ 1 โควต้า)",
+        title: "ยืนยันส่งแจ้งเตือนรับป้ายทะเบียน",
+        sub: "ระบบจะส่งข้อความแจ้งให้ผู้ลงทะเบียนติดต่อรับแผ่นป้ายทาง LINE",
         item: item,
-        btnText: "ส่งแจ้งเตือนเลย",
+        btnText: "ส่งแจ้งเตือน",
         btnClass: "bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl text-sm shadow",
         onConfirm: async () => {
           const btn = document.getElementById("modalConfirmBtn");
@@ -733,7 +733,7 @@
             item.daysNotified = 0;
             updateCounters();
             clearSearch();
-            showToast(`✅ แจ้งเตือน ${item.plate} เรียบร้อยแล้ว`);
+            showToast(`✅ ส่งแจ้งเตือน ${item.plate} เรียบร้อยแล้ว`);
           } else {
             showToast((res && res.message) || "ส่งแจ้งเตือนไม่สำเร็จ", true);
           }
@@ -741,42 +741,42 @@
       });
     }
 
-        function askArchive(encodedUid) {
+    function askArchive(encodedUid) {
       const uid = decodeURIComponent(encodedUid);
       const item = allItems.find(x => x.uid === uid);
       if (!item) return;
 
       openModal({
         icon: "✅",
-        title: "ยืนยันปิดงานรับป้ายแล้ว?",
-        sub: "ลบข้อมูลส่วนบุคคลออกจากระบบทันที (ไม่เสียโควต้า LINE)",
+        title: "ยืนยันการจ่ายแผ่นป้ายทะเบียน",
+        sub: "ลบรายการนี้ออกจากระบบรอรับแผ่นป้ายทะเบียน",
         item: item,
-        btnText: "ปิดงานเลย",
+        btnText: "ยืนยัน",
         btnClass: "bg-slate-800 hover:bg-slate-900 text-white font-bold py-3 rounded-xl text-sm shadow",
         onConfirm: async () => {
           const btn = document.getElementById("modalConfirmBtn");
           btn.disabled = true;
-          btn.textContent = "⏳ กำลังลบข้อมูล...";
+          btn.textContent = "⏳ กำลังบันทึก...";
           const res = await callGas({ action: "adminArchivePlate", pin: currentPin, uid: item.uid });
           closeModal();
           if (res && res.success) {
             allItems = allItems.filter(x => x.uid !== item.uid);
             updateCounters();
             clearSearch();
-            showToast(`✅ ปิดงานและลบข้อมูล ${item.plate} ออกจากระบบเรียบร้อย`);
+            showToast(`✅ บันทึกการรับป้าย ${item.plate} เรียบร้อยแล้ว`);
           } else {
-            showToast((res && res.message) || "ปิดงานไม่สำเร็จ", true);
+            showToast((res && res.message) || "ดำเนินการไม่สำเร็จ", true);
           }
         }
       });
     }
 
     async function archiveOldItems() {
-      if (!confirm("ต้องการลบรายการที่แจ้งเตือนแล้วค้างเกิน 30 วัน ออกจากระบบทั้งหมดใช่ไหมครับ?")) return;
-      showToast("⏳ กำลังเคลียร์รายการค้าง...");
+      if (!confirm("ต้องการลบรายการที่แจ้งเตือนเกิน 30 วัน ออกจากระบบทั้งหมดหรือไม่?")) return;
+      showToast("⏳ กำลังลบรายการค้าง...");
       const res = await callGas({ action: "adminArchiveOld", pin: currentPin, days: 30 });
       if (res && res.success) {
-        showToast(`🧹 ลบรายการค้างเรียบร้อย ${res.archivedCount} คัน`);
+        showToast(`✅ ลบรายการค้างเกินกำหนดเรียบร้อย ${res.archivedCount} คัน`);
         await loadPlates(false);
       } else {
         showToast((res && res.message) || "ดำเนินการไม่สำเร็จ", true);
