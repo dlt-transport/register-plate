@@ -741,7 +741,7 @@
       });
     }
 
-    function askArchive(encodedUid) {
+        function askArchive(encodedUid) {
       const uid = decodeURIComponent(encodedUid);
       const item = allItems.find(x => x.uid === uid);
       if (!item) return;
@@ -749,21 +749,21 @@
       openModal({
         icon: "✅",
         title: "ยืนยันปิดงานรับป้ายแล้ว?",
-        sub: "ย้ายข้อมูลไปเก็บในชีต 'ประวัติรับป้าย' (ไม่เสียโควต้า LINE)",
+        sub: "ลบข้อมูลส่วนบุคคลออกจากระบบทันที (ไม่เสียโควต้า LINE)",
         item: item,
         btnText: "ปิดงานเลย",
         btnClass: "bg-slate-800 hover:bg-slate-900 text-white font-bold py-3 rounded-xl text-sm shadow",
         onConfirm: async () => {
           const btn = document.getElementById("modalConfirmBtn");
           btn.disabled = true;
-          btn.textContent = "⏳ กำลังบันทึก...";
+          btn.textContent = "⏳ กำลังลบข้อมูล...";
           const res = await callGas({ action: "adminArchivePlate", pin: currentPin, uid: item.uid });
           closeModal();
           if (res && res.success) {
             allItems = allItems.filter(x => x.uid !== item.uid);
             updateCounters();
             clearSearch();
-            showToast(`🗂️ ปิดงาน ${item.plate} ลงชีตประวัติเรียบร้อย`);
+            showToast(`✅ ปิดงานและลบข้อมูล ${item.plate} ออกจากระบบเรียบร้อย`);
           } else {
             showToast((res && res.message) || "ปิดงานไม่สำเร็จ", true);
           }
@@ -772,17 +772,17 @@
     }
 
     async function archiveOldItems() {
-      if (!confirm("ต้องการย้ายรายการที่แจ้งเตือนแล้วค้างเกิน 30 วัน ลงชีต 'ประวัติรับป้าย' ทั้งหมดใช่ไหมครับ?")) return;
+      if (!confirm("ต้องการลบรายการที่แจ้งเตือนแล้วค้างเกิน 30 วัน ออกจากระบบทั้งหมดใช่ไหมครับ?")) return;
       showToast("⏳ กำลังเคลียร์รายการค้าง...");
       const res = await callGas({ action: "adminArchiveOld", pin: currentPin, days: 30 });
       if (res && res.success) {
-        showToast(`🧹 ย้ายเก็บประวัติเรียบร้อย ${res.archivedCount} คัน`);
+        showToast(`🧹 ลบรายการค้างเรียบร้อย ${res.archivedCount} คัน`);
         await loadPlates(false);
       } else {
         showToast((res && res.message) || "ดำเนินการไม่สำเร็จ", true);
       }
     }
-
+    
     // รองรับการกดคีย์บอร์ดตัวเลขบนคอมพิวเตอร์
     document.addEventListener("keydown", (e) => {
       if (!document.getElementById("pinScreen").classList.contains("hidden")) {
