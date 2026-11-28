@@ -71,7 +71,7 @@
       position: relative;
       z-index: 2;
     }
-        /* ตราปั๊มนูน ขส วงกลมจางๆ มุมขวาล่าง */
+    /* ตราปั๊มนูน ขส วงกลมจางๆ มุมขวาล่าง */
     .dlt-stamp {
       position: absolute;
       right: 13px;
@@ -103,6 +103,20 @@
       color: #ffffff !important;
       border-color: #0f172a !important;
     }
+    @keyframes popIn {
+      0% { opacity: 0; transform: translateY(14px) scale(0.97); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .animate-pop {
+      animation: popIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes progressFill {
+      0% { width: 10%; }
+      100% { width: 100%; }
+    }
+    .animate-progress {
+      animation: progressFill 1.1s ease-out forwards;
+    }
   </style>
 </head>
 <body class="min-h-screen text-slate-800 pb-8">
@@ -113,8 +127,8 @@
       <div class="inline-flex items-center gap-1.5 bg-white/15 backdrop-blur-sm px-3 py-1 rounded-full text-[11px] font-medium tracking-wide">
         <span>สำนักงานขนส่งจังหวัดมหาสารคาม สาขาอำเภอพยัคฆภูมิพิสัย</span>
       </div>
-      <h1 class="text-xl font-bold mt-2">ลงทะเบียนรับแจ้งเตือนแผ่นป้ายทะเบียน</h1>
-      <p class="text-xs text-blue-100 mt-0.5">กรอกครบครั้งเดียว ระบบแจ้งเตือนเข้า LINE ทันทีเมื่อป้ายมาถึง</p>
+      <h1 id="headerTitle" class="text-xl font-bold mt-2">ลงทะเบียนรับแจ้งเตือนแผ่นป้ายทะเบียน</h1>
+      <p id="headerSubtitle" class="text-xs text-blue-100 mt-0.5">กรอกครบครั้งเดียว ระบบแจ้งเตือนเข้า LINE ทันทีเมื่อป้ายมาถึง</p>
     </div>
   </header>
 
@@ -123,11 +137,11 @@
     <!-- Loading Overlay -->
     <div id="loadingBox" class="bg-white rounded-3xl p-8 shadow-lg border border-slate-100 text-center space-y-3">
       <div class="w-10 h-10 border-4 border-blue-200 border-t-blue-700 rounded-full animate-spin mx-auto"></div>
-      <div class="text-sm font-medium text-slate-600">กำลังเชื่อมต่อบัญชี LINE...</div>
+      <div id="loadingText" class="text-sm font-medium text-slate-600">กำลังเชื่อมต่อบัญชี LINE...</div>
     </div>
 
     <!-- Already Registered Card -->
-    <section id="existingCard" class="hidden bg-white rounded-3xl p-6 shadow-xl border border-slate-100 text-center space-y-4">
+    <section id="existingCard" class="hidden animate-pop bg-white rounded-3xl p-6 shadow-xl border border-slate-100 text-center space-y-4">
       <div id="existingIcon" class="text-5xl">📋</div>
       <h2 class="text-xl font-bold text-blue-900">ท่านลงทะเบียนไว้ในระบบแล้ว</h2>
       <div id="existPlateBox" class="plate-card py-4 px-6 max-w-[285px] mx-auto">
@@ -143,9 +157,109 @@
         <div><span class="text-slate-500">ชื่อผู้ลงทะเบียน:</span> <b id="existName" class="text-slate-800">-</b></div>
         <div id="existStatusBadge" class="inline-block mt-1 px-3 py-1 rounded-full text-xs font-semibold"></div>
       </div>
+      <button type="button" id="btnExistConfirmReceive" onclick="openConfirmFromExisting()"
+        class="hidden w-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-bold py-3.5 rounded-2xl text-sm shadow-lg shadow-emerald-600/20 active:scale-[0.99] transition">
+        ✅ ยืนยันได้รับแผ่นป้ายทะเบียนแล้ว
+      </button>
       <button type="button" onclick="closeLiffWindow()" class="w-full bg-slate-800 hover:bg-slate-900 text-white font-semibold py-3.5 rounded-2xl text-sm shadow-md">
         ปิดหน้าต่าง
       </button>
+    </section>
+
+    <!-- ⭐ Confirm Receive Popup Card (โหมดยืนยันรับแผ่นป้ายทะเบียน ?mode=confirm) -->
+    <section id="confirmReceiveCard" class="hidden animate-pop bg-white rounded-3xl shadow-2xl border border-slate-100 overflow-hidden">
+      <!-- Top Ribbon -->
+      <div class="bg-gradient-to-r from-emerald-600 via-emerald-500 to-teal-500 px-5 py-4 text-white text-center">
+        <div class="w-12 h-12 bg-white/20 backdrop-blur-sm rounded-2xl flex items-center justify-center text-2xl mx-auto mb-2 shadow-inner">
+          🪪
+        </div>
+        <h2 class="text-lg font-bold leading-tight">ยืนยันการรับแผ่นป้ายทะเบียน</h2>
+        <p class="text-xs text-emerald-50 mt-0.5">กรุณาตรวจสอบหมายเลขทะเบียนด้านล่างก่อนกดยืนยัน</p>
+      </div>
+
+      <div class="p-5 space-y-4 text-center">
+        <!-- ป้ายทะเบียนจำลองของรถคันที่ลงทะเบียนไว้ -->
+        <div id="confirmPlateBox" class="plate-card py-4 px-6 max-w-[285px] mx-auto">
+          <div class="flex justify-between px-1 mb-1">
+            <span class="screw-slot"></span>
+            <span class="screw-slot"></span>
+          </div>
+          <div id="confirmPlateMain" class="plate-text text-[32px] font-bold tracking-wider leading-tight">-</div>
+          <div id="confirmPlateProv" class="plate-text text-base font-semibold mt-0.5">-</div>
+          <div class="dlt-stamp">ขส</div>
+        </div>
+
+        <!-- ข้อมูลเจ้าของรถ -->
+        <div class="bg-slate-50 rounded-2xl p-3.5 border border-slate-200/80 space-y-1">
+          <div class="text-xs text-slate-400">ผู้ลงทะเบียน</div>
+          <div id="confirmOwnerName" class="text-base font-bold text-slate-800">-</div>
+        </div>
+
+        <!-- ข้อความแจ้งเตือนกันเผลอกด -->
+        <div class="bg-amber-50/90 border border-amber-200/90 rounded-2xl px-3.5 py-2.5 text-left flex items-start gap-2.5">
+          <span class="text-base leading-none mt-0.5">💡</span>
+          <p class="text-[11px] text-amber-900 leading-relaxed">
+            กดปุ่ม <b>"ยืนยัน"</b> เมื่อท่านได้รับแผ่นป้ายทะเบียนเรียบร้อยแล้ว ระบบจะเปิดหน้าแบบประเมินความพึงพอใจให้โดยอัตโนมัติ (หากยังไม่ได้รับป้าย กรุณากด <b>"ยกเลิก"</b>)
+          </p>
+        </div>
+
+        <div id="confirmErrorMsg" class="hidden bg-red-50 border border-red-200 text-red-700 rounded-xl p-2.5 text-xs font-medium"></div>
+
+        <!-- ปุ่มยืนยัน / ยกเลิก -->
+        <div class="space-y-2.5 pt-1">
+          <button type="button" id="btnConfirmReceiveYes" onclick="submitConfirmReceive()"
+            class="w-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-bold py-4 rounded-2xl shadow-lg shadow-emerald-600/25 active:scale-[0.99] transition flex flex-col items-center justify-center">
+            <span class="text-base leading-tight">✅ ยืนยันได้รับแผ่นป้ายทะเบียนแล้ว</span>
+            <span class="text-[11px] font-normal text-emerald-100 mt-0.5">ดำเนินการต่อเพื่อทำแบบประเมินความพึงพอใจ</span>
+          </button>
+
+          <button type="button" id="btnConfirmReceiveCancel" onclick="closeLiffWindow()"
+            class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold py-3.5 rounded-2xl text-sm active:scale-[0.99] transition">
+            ยกเลิก / ยังไม่ได้รับแผ่นป้าย
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ⭐ กรณียืนยันรับป้ายไปแล้วก่อนหน้านี้ -->
+    <section id="alreadyConfirmedCard" class="hidden animate-pop bg-white rounded-3xl p-6 shadow-xl border border-slate-100 text-center space-y-4">
+      <div class="w-16 h-16 bg-blue-50 text-blue-600 rounded-full flex items-center justify-center text-3xl mx-auto">✓</div>
+      <div>
+        <h2 class="text-lg font-bold text-slate-900">รายการนี้ยืนยันรับป้ายเรียบร้อยแล้ว</h2>
+        <p class="text-xs text-slate-500 mt-1">ไม่พบรายการค้างรับแผ่นป้ายทะเบียนในระบบ ขอบคุณที่ใช้บริการครับ</p>
+      </div>
+      <div class="space-y-2.5 pt-1">
+        <button type="button" onclick="openSurveyNow()"
+          class="w-full bg-gradient-to-r from-blue-700 to-indigo-700 hover:from-blue-800 hover:to-indigo-800 text-white font-bold py-3.5 rounded-2xl text-sm shadow-lg shadow-blue-700/20 transition">
+          ⭐ ร่วมประเมินความพึงพอใจการให้บริการ
+        </button>
+        <button type="button" onclick="closeLiffWindow()"
+          class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold py-3.5 rounded-2xl text-sm transition">
+          ปิดหน้าต่าง
+        </button>
+      </div>
+    </section>
+
+    <!-- ⭐ หน้าจอรอยต่อหลังยืนยันสำเร็จ -> เด้งเปิดแบบประเมินอัตโนมัติใน LIFF -->
+    <section id="redirectingSurveyCard" class="hidden animate-pop bg-white rounded-3xl p-6 shadow-xl border border-slate-100 text-center space-y-4">
+      <div class="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center text-3xl mx-auto shadow-inner">✓</div>
+      <div>
+        <h2 class="text-xl font-bold text-emerald-700">ยืนยันรับแผ่นป้ายเรียบร้อยแล้ว</h2>
+        <p class="text-xs text-slate-500 mt-1">ขอขอบคุณที่ใช้บริการ กำลังเปิดหน้าแบบประเมินความพึงพอใจ...</p>
+      </div>
+      <div class="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+        <div class="bg-gradient-to-r from-emerald-500 to-blue-600 h-full rounded-full animate-progress"></div>
+      </div>
+      <div class="space-y-2 pt-1">
+        <button type="button" onclick="openSurveyNow()"
+          class="w-full bg-blue-700 hover:bg-blue-800 text-white font-bold py-3.5 rounded-2xl text-sm shadow-md transition">
+          ⭐ เปิดแบบประเมินความพึงพอใจทันที
+        </button>
+        <button type="button" onclick="closeLiffWindow()"
+          class="w-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-semibold py-3 rounded-2xl text-xs transition">
+          ปิดหน้าต่าง
+        </button>
+      </div>
     </section>
 
     <!-- Registration Form Card -->
@@ -178,7 +292,7 @@
             🚗 รถยนต์ / จยย. ทั่วไป
           </button>
           <button type="button" id="btnTypeTruck" onclick="setPlateType('truck')" class="bg-slate-50 text-slate-700 border border-slate-300 rounded-xl py-2.5 px-2 text-xs font-semibold transition">
-            🚚 รถบรรทุก / โดยสาร (70-80)
+            🚚 รถบรรทุก / โดยสาร (70-)
           </button>
         </div>
       </div>
@@ -277,7 +391,7 @@
     </section>
 
     <!-- Success Card -->
-    <section id="successCard" class="hidden bg-white rounded-3xl p-6 shadow-xl border border-slate-100 text-center space-y-4">
+    <section id="successCard" class="hidden animate-pop bg-white rounded-3xl p-6 shadow-xl border border-slate-100 text-center space-y-4">
       <div class="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center text-3xl mx-auto">✓</div>
       <div>
         <h2 class="text-xl font-bold text-emerald-700">ลงทะเบียนสำเร็จเรียบร้อย!</h2>
@@ -305,10 +419,11 @@
 
   <script>
     // ============================================================
-    // ⚙️ ตั้งค่า 2 บรรทัดนี้ก่อนใช้งานจริง
+    // ⚙️ ตั้งค่าหลักของระบบ
     // ============================================================
-    const LIFF_ID = "2012835232-A67F2lVD"; // เช่น "2001234567-AbCdEfGh"
-    const GAS_API_URL = "https://script.google.com/macros/s/AKfycbyG8DhEEDm5oP_Oale4EPw6J4lfWUKKJN3bz_kqgNG3HpaeLNNa1J6S2NAPQFxtNPnF/exec"; // ลิงก์ลงท้ายด้วย /exec ของโปรเจกต์บอทป้ายทะเบียน
+    const LIFF_ID = "2012835232-A67F2lVD";
+    const GAS_API_URL = "https://script.google.com/macros/s/AKfycbyG8DhEEDm5oP_Oale4EPw6J4lfWUKKJN3bz_kqgNG3HpaeLNNa1J6S2NAPQFxtNPnF/exec";
+    const SURVEY_URL = "https://dlt-transport.github.io/GECC-Survay/?service=tax";
 
     // ครบทั้ง 77 จังหวัด พร้อมคำค้นหาตัวย่อ
     const PROVINCE_ITEMS = [
@@ -396,14 +511,28 @@
       plateType: "car",
       province: "มหาสารคาม",
       namePrefix: "",
-      isPreviewMode: false
+      isPreviewMode: false,
+      existingInfo: null
     };
+
+    // อ่านพารามิเตอร์ mode จาก URL หรือ liff.state (รองรับทั้ง iOS/Android)
+    function getLiffMode() {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("mode")) return params.get("mode");
+      const liffState = params.get("liff.state");
+      if (liffState) {
+        const qPart = liffState.includes("?") ? liffState.split("?")[1] : liffState.replace(/^\//, "");
+        const stateParams = new URLSearchParams(qPart);
+        if (stateParams.get("mode")) return stateParams.get("mode");
+      }
+      return "";
+    }
 
     // แยกสีป้ายรถบรรทุก/โดยสาร: 40, 80-84 (ช่วง 40-49, 80-89) = ป้ายขาว / นอกนั้น (10, 30, 31, 70, 71, 700 ฯลฯ) = ป้ายเหลือง
     function isYellowTruckPlate(frontStr) {
       const s = (frontStr || "").trim();
-      if (!s) return true; // ค่าตัวอย่างเริ่มต้น 70-4829 เป็นสีเหลือง
-      if (s === "4" || s === "8") return false; // ระหว่างกำลังพิมพ์ 40 หรือ 80-84 ไม่ให้สีกระพริบเหลือง
+      if (!s) return true;
+      if (s === "4" || s === "8") return false;
       const n = parseInt(s, 10);
       if (isNaN(n)) return true;
       if ((n >= 40 && n <= 49) || (n >= 80 && n <= 89)) return false;
@@ -433,7 +562,6 @@
       const input = document.getElementById("provinceSearch");
       const q = input.value.trim();
 
-      // แตะช่องปุ๊บ ล้างชื่อจังหวัดเดิมออกให้พิมพ์ค้นหาได้ทันที
       if (clearSelected && q === state.province) {
         input.value = "";
         input.placeholder = `เลือกอยู่: ${state.province} (พิมพ์ชื่อจังหวัดใหม่...)`;
@@ -473,7 +601,6 @@
       updatePlatePreview();
     }
 
-    // ปิด dropdown เมื่อแตะนอกกรอบ และคืนชื่อจังหวัดล่าสุดหากพิมพ์ค้างไม่ครบ
     document.addEventListener("click", (e) => {
       const wrap = document.getElementById("provinceComboWrap");
       if (wrap && !wrap.contains(e.target)) {
@@ -604,7 +731,6 @@
       btn.disabled = true;
       btn.textContent = "⏳ กำลังบันทึกข้อมูล...";
 
-      // โหมดตัวอย่างเมื่อเปิดทดสอบนอก LINE
       if (state.isPreviewMode) {
         setTimeout(() => {
           showSuccessScreen(plateRes.main, state.province, nameRes.fullName);
@@ -647,6 +773,7 @@
     }
 
     function showExistingScreen(info) {
+      state.existingInfo = info;
       const parts = (info.plate || "").trim().split(/\s+/);
       const prov = parts.length > 1 ? parts.pop() : "";
       const main = parts.join(" ");
@@ -660,25 +787,115 @@
       document.getElementById("existName").textContent = info.fullName || "-";
 
       const badge = document.getElementById("existStatusBadge");
+      const confirmBtn = document.getElementById("btnExistConfirmReceive");
       if (info.isReady) {
         document.getElementById("existingIcon").textContent = "🎉";
         badge.textContent = "📢 ป้ายทะเบียนมาถึงแล้ว ติดต่อรับที่สำนักงานได้เลยครับ";
         badge.className = "inline-block mt-1 px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800";
+        confirmBtn.classList.remove("hidden");
       } else {
         document.getElementById("existingIcon").textContent = "⏳";
         badge.textContent = "อยู่ระหว่างผลิตและจัดส่ง (จะแจ้งเตือนเมื่อป้ายมาถึง)";
         badge.className = "inline-block mt-1 px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800";
+        confirmBtn.classList.add("hidden");
       }
 
       document.getElementById("loadingBox").classList.add("hidden");
       document.getElementById("existingCard").classList.remove("hidden");
     }
 
+    // ⭐ เปิดหน้ายืนยันรับป้าย (ทั้งจากลิงก์ ?mode=confirm และจากปุ่มบน existingCard)
+    function showConfirmReceiveScreen(info) {
+      document.getElementById("headerTitle").textContent = "ยืนยันการรับแผ่นป้ายทะเบียน";
+      document.getElementById("headerSubtitle").textContent = "ตรวจสอบข้อมูลก่อนกดยืนยันและร่วมประเมินความพึงพอใจ";
+      document.getElementById("loadingBox").classList.add("hidden");
+      document.getElementById("existingCard").classList.add("hidden");
+      document.getElementById("formCard").classList.add("hidden");
+
+      if (!info || !info.registered) {
+        document.getElementById("alreadyConfirmedCard").classList.remove("hidden");
+        return;
+      }
+
+      const parts = (info.plate || "").trim().split(/\s+/);
+      const prov = parts.length > 1 ? parts.pop() : "";
+      const main = parts.join(" ");
+      const truckMatch = (main || "").match(/^(\d{2,3})-/);
+      const isYellow = truckMatch ? isYellowTruckPlate(truckMatch[1]) : false;
+
+      document.getElementById("confirmPlateBox").classList.toggle("truck-yellow", isYellow);
+      document.getElementById("confirmPlateMain").textContent = main || info.plate;
+      document.getElementById("confirmPlateProv").textContent = prov;
+      document.getElementById("confirmOwnerName").textContent = info.fullName || "-";
+
+      document.getElementById("confirmReceiveCard").classList.remove("hidden");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function openConfirmFromExisting() {
+      if (state.existingInfo) {
+        showConfirmReceiveScreen(state.existingInfo);
+      }
+    }
+
+    function openSurveyNow() {
+      window.location.replace(SURVEY_URL);
+    }
+
+    async function submitConfirmReceive() {
+      const errBox = document.getElementById("confirmErrorMsg");
+      errBox.classList.add("hidden");
+
+      const yesBtn = document.getElementById("btnConfirmReceiveYes");
+      const cancelBtn = document.getElementById("btnConfirmReceiveCancel");
+      yesBtn.disabled = true;
+      cancelBtn.disabled = true;
+      yesBtn.innerHTML = `<span class="text-base">⏳ กำลังบันทึกข้อมูล...</span>`;
+
+      if (state.isPreviewMode) {
+        document.getElementById("confirmReceiveCard").classList.add("hidden");
+        document.getElementById("redirectingSurveyCard").classList.remove("hidden");
+        setTimeout(() => openSurveyNow(), 1100);
+        return;
+      }
+
+      try {
+        const res = await callGasApi({
+          action: "confirmPlateLIFF",
+          userId: state.userId
+        });
+
+        if (res && res.success) {
+          document.getElementById("confirmReceiveCard").classList.add("hidden");
+          document.getElementById("redirectingSurveyCard").classList.remove("hidden");
+          setTimeout(() => openSurveyNow(), 1100);
+        } else {
+          errBox.textContent = "⚠️ " + ((res && res.message) || "ไม่สามารถบันทึกข้อมูลได้ กรุณาลองใหม่อีกครั้ง");
+          errBox.classList.remove("hidden");
+          yesBtn.disabled = false;
+          cancelBtn.disabled = false;
+          yesBtn.innerHTML = `
+            <span class="text-base leading-tight">✅ ยืนยันได้รับแผ่นป้ายทะเบียนแล้ว</span>
+            <span class="text-[11px] font-normal text-emerald-100 mt-0.5">ดำเนินการต่อเพื่อทำแบบประเมินความพึงพอใจ</span>
+          `;
+        }
+      } catch (err) {
+        errBox.textContent = "⚠️ เชื่อมต่อระบบไม่สำเร็จ กรุณาลองใหม่อีกครั้ง";
+        errBox.classList.remove("hidden");
+        yesBtn.disabled = false;
+        cancelBtn.disabled = false;
+        yesBtn.innerHTML = `
+          <span class="text-base leading-tight">✅ ยืนยันได้รับแผ่นป้ายทะเบียนแล้ว</span>
+          <span class="text-[11px] font-normal text-emerald-100 mt-0.5">ดำเนินการต่อเพื่อทำแบบประเมินความพึงพอใจ</span>
+        `;
+      }
+    }
+
     function closeLiffWindow() {
       if (typeof liff !== "undefined" && liff.isInClient()) {
         liff.closeWindow();
       } else {
-        location.reload();
+        window.close();
       }
     }
 
@@ -686,9 +903,19 @@
       document.getElementById("provinceSearch").value = state.province;
       updatePlatePreview();
 
-      // หากยังไม่ได้ใส่ LIFF_ID ให้เปิดโหมดตัวอย่างเพื่อให้ดูดีไซน์ได้ทันที
+      const initialMode = getLiffMode();
+      if (initialMode === "confirm") {
+        document.getElementById("headerTitle").textContent = "ยืนยันการรับแผ่นป้ายทะเบียน";
+        document.getElementById("headerSubtitle").textContent = "กำลังตรวจสอบข้อมูลแผ่นป้ายทะเบียนของท่าน...";
+        document.getElementById("loadingText").textContent = "กำลังตรวจสอบข้อมูลแผ่นป้ายทะเบียน...";
+      }
+
       if (!LIFF_ID || LIFF_ID.includes("ใส่_LIFF_ID")) {
         state.isPreviewMode = true;
+        if (initialMode === "confirm") {
+          showConfirmReceiveScreen({ registered: true, plate: "กข 1234 มหาสารคาม", fullName: "นายทดสอบ ระบบ", isReady: true });
+          return;
+        }
         document.getElementById("loadingBox").classList.add("hidden");
         document.getElementById("previewNotice").classList.remove("hidden");
         document.getElementById("formCard").classList.remove("hidden");
@@ -704,13 +931,24 @@
         const profile = await liff.getProfile();
         state.userId = profile.userId;
 
-        // เช็กว่าเคยลงทะเบียนไว้แล้วหรือไม่
+        const mode = getLiffMode();
+
+        // เช็กข้อมูลในชีต1
+        let check = { registered: false };
         if (GAS_API_URL && !GAS_API_URL.includes("ใส่_WEB_APP_URL")) {
-          const check = await callGasApi({ action: "checkPlateStatusLIFF", userId: state.userId });
-          if (check && check.registered) {
-            showExistingScreen(check);
-            return;
-          }
+          check = await callGasApi({ action: "checkPlateStatusLIFF", userId: state.userId });
+        }
+
+        // โหมดกดยืนยันรับป้ายจากการ์ดแจ้งเตือน (?mode=confirm)
+        if (mode === "confirm") {
+          showConfirmReceiveScreen(check);
+          return;
+        }
+
+        // โหมดลงทะเบียนปกติ
+        if (check && check.registered) {
+          showExistingScreen(check);
+          return;
         }
 
         document.getElementById("loadingBox").classList.add("hidden");
