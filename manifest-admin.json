@@ -1,0 +1,19 @@
+{
+  "name": "ระบบแจ้งเตือนรับแผ่นป้ายทะเบียน (เจ้าหน้าที่)",
+  "short_name": "จ่ายป้าย ขส.",
+  "description": "ระบบแจ้งเตือนแผ่นป้ายทะเบียนเข้า สำนักงานขนส่งจังหวัดมหาสารคาม สาขาอำเภอพยัคฆภูมิพิสัย",
+  "start_url": "./admin.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#1e3a8a",
+  "theme_color": "#1e3a8a",
+  "icons": [
+    {
+      "src": "./icon-admin.svg",
+      "sizes": "192x192 512x512 any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
