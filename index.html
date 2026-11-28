@@ -140,6 +140,25 @@
       <div id="loadingText" class="text-sm font-medium text-slate-600">กำลังเชื่อมต่อบัญชี LINE...</div>
     </div>
 
+    <!-- ⭐ Init Error Card (แสดงสาเหตุชัดเจน + ปุ่มลองเชื่อมต่อใหม่) -->
+    <section id="initErrorCard" class="hidden animate-pop bg-white rounded-3xl p-6 shadow-xl border border-red-100 text-center space-y-4">
+      <div class="w-14 h-14 bg-red-50 text-red-600 rounded-2xl flex items-center justify-center text-3xl mx-auto">⚠️</div>
+      <div>
+        <h2 id="initErrorTitle" class="text-lg font-bold text-slate-900">เชื่อมต่อระบบไม่สำเร็จ</h2>
+        <p id="initErrorDetail" class="text-xs text-red-600 bg-red-50 border border-red-100 rounded-xl p-3 mt-2 break-words"></p>
+      </div>
+      <div class="space-y-2 pt-1">
+        <button type="button" onclick="location.reload()"
+          class="w-full bg-blue-700 hover:bg-blue-800 text-white font-bold py-3.5 rounded-2xl text-sm shadow-md transition">
+          🔄 ลองเชื่อมต่อใหม่
+        </button>
+        <button type="button" onclick="closeLiffWindow()"
+          class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold py-3 rounded-2xl text-sm transition">
+          ปิดหน้าต่าง
+        </button>
+      </div>
+    </section>
+
     <!-- Already Registered Card -->
     <section id="existingCard" class="hidden animate-pop bg-white rounded-3xl p-6 shadow-xl border border-slate-100 text-center space-y-4">
       <div id="existingIcon" class="text-5xl">📋</div>
@@ -680,6 +699,14 @@
       box.classList.remove("hidden");
     }
 
+    function showInitError(title, detail) {
+      document.getElementById("loadingBox").classList.add("hidden");
+      document.getElementById("formCard").classList.add("hidden");
+      document.getElementById("initErrorTitle").textContent = title;
+      document.getElementById("initErrorDetail").textContent = detail;
+      document.getElementById("initErrorCard").classList.remove("hidden");
+    }
+
     function buildFormattedPlate() {
       if (!PROVINCE_ITEMS.some(p => p.name === state.province)) {
         return { ok: false, error: "กรุณาเลือกจังหวัดบนแผ่นป้ายทะเบียนให้ถูกต้อง" };
@@ -715,7 +742,12 @@
         headers: { "Content-Type": "text/plain;charset=utf-8" },
         body: JSON.stringify(payload)
       });
-      return await res.json();
+      const text = await res.text();
+      try {
+        return JSON.parse(text);
+      } catch (e) {
+        throw new Error("ระบบหลังบ้านตอบกลับผิดรูปแบบ (HTTP " + res.status + ") กรุณาตรวจสอบการ Deploy ใน Apps Script");
+      }
     }
 
     async function submitRegistration() {
@@ -754,7 +786,7 @@
           btn.textContent = "✅ ยืนยันลงทะเบียนรับแจ้งเตือน";
         }
       } catch (err) {
-        showError("เชื่อมต่อระบบไม่สำเร็จ กรุณาลองใหม่อีกครั้ง");
+        showError("เชื่อมต่อระบบไม่สำเร็จ กรุณาลองใหม่อีกครั้ง (" + (err && err.message ? err.message : err) + ")");
         btn.disabled = false;
         btn.textContent = "✅ ยืนยันลงทะเบียนรับแจ้งเตือน";
       }
@@ -880,7 +912,7 @@
           `;
         }
       } catch (err) {
-        errBox.textContent = "⚠️ เชื่อมต่อระบบไม่สำเร็จ กรุณาลองใหม่อีกครั้ง";
+        errBox.textContent = "⚠️ เชื่อมต่อระบบไม่สำเร็จ กรุณาลองใหม่อีกครั้ง (" + (err && err.message ? err.message : err) + ")";
         errBox.classList.remove("hidden");
         yesBtn.disabled = false;
         cancelBtn.disabled = false;
@@ -922,18 +954,27 @@
         return;
       }
 
+      // ช่วงที่ 1: เชื่อมต่อ LINE LIFF และดึงข้อมูลบัญชี LINE
       try {
         await liff.init({ liffId: LIFF_ID });
         if (!liff.isLoggedIn()) {
-          liff.login();
+          liff.login({ redirectUri: window.location.href });
           return;
         }
         const profile = await liff.getProfile();
         state.userId = profile.userId;
+      } catch (err) {
+        showInitError(
+          "ไม่สามารถดึงข้อมูลบัญชี LINE ได้",
+          "กรุณาเปิดผ่านแอป LINE อีกครั้ง (" + (err && err.message ? err.message : err) + ")"
+        );
+        return;
+      }
 
+      // ช่วงที่ 2: ตรวจสอบข้อมูลจากฐานข้อมูล Google Sheets
+      try {
         const mode = getLiffMode();
 
-        // เช็กข้อมูลในชีต1
         let check = { registered: false };
         if (GAS_API_URL && !GAS_API_URL.includes("ใส่_WEB_APP_URL")) {
           check = await callGasApi({ action: "checkPlateStatusLIFF", userId: state.userId });
@@ -954,9 +995,10 @@
         document.getElementById("loadingBox").classList.add("hidden");
         document.getElementById("formCard").classList.remove("hidden");
       } catch (err) {
-        document.getElementById("loadingBox").classList.add("hidden");
-        document.getElementById("formCard").classList.remove("hidden");
-        showError("ไม่สามารถดึงข้อมูลบัญชี LINE ได้ กรุณาเปิดผ่านแอป LINE อีกครั้ง");
+        showInitError(
+          "เชื่อมต่อฐานข้อมูลไม่สำเร็จ",
+          "กรุณากดลองเชื่อมต่อใหม่อีกครั้ง (" + (err && err.message ? err.message : err) + ")"
+        );
       }
     }
 
