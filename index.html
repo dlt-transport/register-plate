@@ -117,6 +117,23 @@
     .animate-progress {
       animation: progressFill 1.1s ease-out forwards;
     }
+    /* ไฮไลท์และแอนิเมชันเรืองแสงเมื่อป้ายทะเบียนมาถึงแล้ว */
+    @keyframes readyGlow {
+      0%, 100% {
+        box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55), 0 4px 12px rgba(5, 150, 105, 0.28);
+        transform: scale(1);
+      }
+      50% {
+        box-shadow: 0 0 0 8px rgba(16, 185, 129, 0), 0 6px 16px rgba(5, 150, 105, 0.4);
+        transform: scale(1.015);
+      }
+    }
+    .ready-highlight-box {
+      background: linear-gradient(135deg, #059669 0%, #10b981 100%);
+      color: #ffffff;
+      border: 2px solid #a7f3d0;
+      animation: readyGlow 1.6s ease-in-out infinite;
+    }
   </style>
 </head>
 <body class="min-h-screen text-slate-800 pb-8">
@@ -444,6 +461,94 @@
     const GAS_API_URL = "https://script.google.com/macros/s/AKfycbyG8DhEEDm5oP_Oale4EPw6J4lfWUKKJN3bz_kqgNG3HpaeLNNa1J6S2NAPQFxtNPnF/exec";
     const SURVEY_URL = "https://dlt-transport.github.io/GECC-Survay/?service=tax";
 
+    // ============================================================
+    // 🔊 ระบบเล่นไฟล์เสียง (.wav) รองรับทั้ง Android และ iOS LINE WebView
+    // ============================================================
+        const SOUND_BASE_URL = "https://dlt-transport.github.io/sound/";
+    const SOUND_FILES = {
+      success: SOUND_BASE_URL + "sound-success.wav",           // ลงทะเบียนในระบบเรียบร้อย
+      waiting: SOUND_BASE_URL + "sound-waiting.wav",           // ป้ายทะเบียนอยู่ระหว่างผลิตและจัดส่ง
+      ready: SOUND_BASE_URL + "sound-ready.wav",               // กรุณาติดต่อรับแผ่นป้ายทะเบียน
+      surveyInvite: SOUND_BASE_URL + "sound-survay-invite.wav" // ความคิดเห็นของท่านช่วยยกระดับการให้บริการ
+    };
+
+    const SILENT_WAV = "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA";
+    const voicePlayer = new Audio();
+    voicePlayer.preload = "auto";
+    let voiceUnlocked = false;
+    let voiceUnlocking = false;
+    let pendingVoiceKey = null;
+
+    function unlockVoiceAudio() {
+      if (voiceUnlocked || voiceUnlocking) return;
+      voiceUnlocking = true;
+      voicePlayer.src = SILENT_WAV;
+      voicePlayer.muted = true;
+      const p = voicePlayer.play();
+      if (p && typeof p.then === "function") {
+        p.then(() => {
+          voicePlayer.pause();
+          voicePlayer.currentTime = 0;
+          voicePlayer.muted = false;
+          voiceUnlocked = true;
+          voiceUnlocking = false;
+          if (pendingVoiceKey) {
+            const key = pendingVoiceKey;
+            pendingVoiceKey = null;
+            playVoice(key);
+          }
+        }).catch(() => {
+          voicePlayer.muted = false;
+          voiceUnlocking = false;
+        });
+      } else {
+        voiceUnlocking = false;
+      }
+    }
+
+    function playVoice(key, onFinish) {
+      const src = SOUND_FILES[key];
+      if (!src) {
+        if (typeof onFinish === "function") onFinish();
+        return;
+      }
+
+      let finished = false;
+      const done = () => {
+        if (finished) return;
+        finished = true;
+        voicePlayer.onended = null;
+        voicePlayer.onerror = null;
+        if (typeof onFinish === "function") onFinish();
+      };
+
+      voicePlayer.pause();
+      voicePlayer.onended = done;
+      voicePlayer.onerror = done;
+      voicePlayer.src = src;
+      voicePlayer.currentTime = 0;
+      voicePlayer.muted = false;
+
+      const p = voicePlayer.play();
+      if (p && typeof p.then === "function") {
+        p.then(() => {
+          voiceUnlocked = true;
+          pendingVoiceKey = null;
+        }).catch(() => {
+          // หากมือถือบล็อกเสียงอัตโนมัติก่อนแตะจอ จะเล่นทันทีเมื่อนิ้วแตะหน้าจอครั้งแรก
+          if (typeof onFinish === "function") {
+            done();
+          } else {
+            pendingVoiceKey = key;
+          }
+        });
+      }
+    }
+
+    ["touchstart", "pointerdown", "click"].forEach(evt => {
+      document.addEventListener(evt, unlockVoiceAudio, { passive: true });
+    });
+
     // ครบทั้ง 77 จังหวัด พร้อมคำค้นหาตัวย่อ
     const PROVINCE_ITEMS = [
       { name: "กรุงเทพมหานคร", alias: "กทม กท กรุงเทพ" },
@@ -751,6 +856,7 @@
     }
 
     async function submitRegistration() {
+      unlockVoiceAudio();
       showError("");
 
       const plateRes = buildFormattedPlate();
@@ -802,6 +908,7 @@
       document.getElementById("doneFullName").textContent = fullName;
       document.getElementById("successCard").classList.remove("hidden");
       window.scrollTo({ top: 0, behavior: "smooth" });
+      playVoice("success");
     }
 
     function showExistingScreen(info) {
@@ -822,14 +929,25 @@
       const confirmBtn = document.getElementById("btnExistConfirmReceive");
       if (info.isReady) {
         document.getElementById("existingIcon").textContent = "🎉";
-        badge.textContent = "📢 ป้ายทะเบียนมาถึงแล้ว ติดต่อรับที่สำนักงานได้เลยครับ";
-        badge.className = "inline-block mt-1 px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800";
+        badge.className = "mt-2 w-full rounded-2xl px-4 py-3 flex items-center justify-center gap-3 ready-highlight-box";
+        badge.innerHTML = `
+          <span class="relative flex h-3.5 w-3.5 shrink-0">
+            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-yellow-300 opacity-90"></span>
+            <span class="relative inline-flex rounded-full h-3.5 w-3.5 bg-yellow-300 shadow"></span>
+          </span>
+          <span class="text-left leading-tight">
+            <span class="block text-sm font-bold tracking-wide">ป้ายทะเบียนมาถึงแล้ว!</span>
+            <span class="block text-[11px] text-emerald-50 font-normal mt-0.5">ติดต่อรับที่สำนักงานในวันเวลาราชการ</span>
+          </span>
+        `;
         confirmBtn.classList.remove("hidden");
+        playVoice("ready");
       } else {
         document.getElementById("existingIcon").textContent = "⏳";
         badge.textContent = "อยู่ระหว่างผลิตและจัดส่ง (จะแจ้งเตือนเมื่อป้ายมาถึง)";
         badge.className = "inline-block mt-1 px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800";
         confirmBtn.classList.add("hidden");
+        playVoice("waiting");
       }
 
       document.getElementById("loadingBox").classList.add("hidden");
@@ -865,6 +983,7 @@
     }
 
     function openConfirmFromExisting() {
+      unlockVoiceAudio();
       if (state.existingInfo) {
         showConfirmReceiveScreen(state.existingInfo);
       }
@@ -875,6 +994,7 @@
     }
 
     async function submitConfirmReceive() {
+      unlockVoiceAudio();
       const errBox = document.getElementById("confirmErrorMsg");
       errBox.classList.add("hidden");
 
@@ -884,10 +1004,26 @@
       cancelBtn.disabled = true;
       yesBtn.innerHTML = `<span class="text-base">⏳ กำลังบันทึกข้อมูล...</span>`;
 
-      if (state.isPreviewMode) {
+      const startSurveyWithVoice = () => {
         document.getElementById("confirmReceiveCard").classList.add("hidden");
         document.getElementById("redirectingSurveyCard").classList.remove("hidden");
-        setTimeout(() => openSurveyNow(), 1100);
+
+        let redirected = false;
+        const goSurvey = () => {
+          if (redirected) return;
+          redirected = true;
+          openSurveyNow();
+        };
+
+        const fallbackTimer = setTimeout(goSurvey, 7000);
+        playVoice("surveyInvite", () => {
+          clearTimeout(fallbackTimer);
+          setTimeout(goSurvey, 350);
+        });
+      };
+
+      if (state.isPreviewMode) {
+        startSurveyWithVoice();
         return;
       }
 
@@ -898,9 +1034,7 @@
         });
 
         if (res && res.success) {
-          document.getElementById("confirmReceiveCard").classList.add("hidden");
-          document.getElementById("redirectingSurveyCard").classList.remove("hidden");
-          setTimeout(() => openSurveyNow(), 1100);
+          startSurveyWithVoice();
         } else {
           errBox.textContent = "⚠️ " + ((res && res.message) || "ไม่สามารถบันทึกข้อมูลได้ กรุณาลองใหม่อีกครั้ง");
           errBox.classList.remove("hidden");
