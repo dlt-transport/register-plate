@@ -4,6 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>ระบบเจ้าหน้าที่ - แจ้งเตือนรับแผ่นป้ายทะเบียน</title>
+
+  <!-- PWA Manifest & Mobile App Meta -->
+  <link rel="manifest" href="manifest-admin.json">
+  <link rel="icon" type="image/svg+xml" href="icon-admin.svg">
+  <meta name="theme-color" content="#1e3a8a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="จ่ายป้าย ขส.">
+
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <style>
@@ -66,6 +75,13 @@
         <button type="button" onclick="tapPin('0')" class="numpad-btn bg-slate-100 hover:bg-slate-200 rounded-2xl py-3.5 text-xl font-bold">0</button>
         <button type="button" onclick="backPin()" class="numpad-btn bg-slate-50 text-slate-600 rounded-2xl py-3.5 text-lg font-bold">⌫</button>
       </div>
+
+      <!-- ปุ่มติดตั้งแอปบนหน้าล็อกอิน (ซ่อนอัตโนมัติถ้าเปิดจากแอปที่ติดตั้งแล้ว) -->
+      <button type="button" id="btnInstallPin" onclick="triggerInstall()"
+        class="hidden w-full bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 rounded-2xl py-2.5 px-3 text-xs font-semibold flex items-center justify-center gap-1.5 transition">
+        <span>📲</span>
+        <span>ติดตั้งแอปนี้ลงมือถือ / คอมพิวเตอร์</span>
+      </button>
     </div>
   </div>
 
@@ -75,11 +91,13 @@
     <!-- Top Header -->
     <header class="bg-gradient-to-r from-blue-900 via-blue-800 to-teal-700 text-white px-4 pt-3.5 pb-3 sticky top-0 z-20 shadow-md">
       <div class="flex items-center justify-between gap-2">
-        <div>
-          <h1 class="text-base font-bold leading-tight">📋 แจ้งเตือนแผ่นป้ายทะเบียนเข้า</h1>
-          <p class="text-[11px] text-blue-100">จิ้มเลขทะเบียน 4 หลัก แล้วกดแจ้งเตือนได้ทันที</p>
+        <div class="min-w-0">
+          <h1 class="text-base font-bold leading-tight truncate">📋 แจ้งเตือนแผ่นป้ายทะเบียนเข้า</h1>
+          <p class="text-[11px] text-blue-100 truncate">ค้นหาเลขทะเบียน แล้วกดแจ้งเตือนได้ทันที</p>
         </div>
-        <div class="flex items-center gap-1.5">
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" id="btnInstallHeader" onclick="triggerInstall()"
+            class="hidden bg-emerald-500 hover:bg-emerald-600 text-white px-2.5 py-1.5 rounded-xl text-xs font-bold shadow-sm transition">📲 ติดตั้ง</button>
           <button type="button" onclick="loadPlates(true)" id="btnRefresh" class="bg-white/15 hover:bg-white/25 px-2.5 py-1.5 rounded-xl text-xs font-medium">🔄 รีเฟรช</button>
           <button type="button" onclick="logoutPin()" class="bg-white/10 hover:bg-white/20 px-2.5 py-1.5 rounded-xl text-xs">🔒</button>
         </div>
@@ -106,14 +124,14 @@
         <div class="relative flex-1">
           <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">🔍</span>
           <input id="searchInput" type="text" autocomplete="off"
-            placeholder="จิ้มเลขทะเบียนด้านล่าง หรือพิมพ์ชื่อ/หมวด..."
+            placeholder="พิมพ์เลขทะเบียน หรือชื่อ..."
             oninput="renderList()"
-            class="w-full bg-slate-100 focus:bg-white border-2 border-slate-200 focus:border-blue-600 rounded-xl py-2 pl-9 pr-9 text-lg font-bold tracking-wider text-slate-900 focus:outline-none">
+            class="w-full bg-slate-100 focus:bg-white border-2 border-slate-200 focus:border-blue-600 rounded-xl py-2 pl-9 pr-9 text-base font-bold tracking-wider text-slate-900 focus:outline-none">
           <button type="button" id="btnClearSearch" onclick="clearSearch()"
             class="hidden absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-slate-300 text-slate-700 text-xs font-bold flex items-center justify-center">✕</button>
         </div>
         <button type="button" id="btnToggleNumpad" onclick="toggleNumpad()"
-          class="bg-blue-700 hover:bg-blue-800 text-white px-3 py-2.5 rounded-xl text-xs font-semibold whitespace-nowrap shadow-sm">🔢 แป้นกดเลขทะเบียน</button>
+          class="bg-blue-700 hover:bg-blue-800 text-white px-3 py-2.5 rounded-xl text-xs font-semibold whitespace-nowrap shadow-sm transition">🔢 แป้นกดเลขทะเบียน</button>
       </div>
 
       <!-- ปุ่มล้างข้อมูลค้างเกิน 30 วัน (แสดงเฉพาะแท็บแจ้งแล้ว) -->
@@ -123,12 +141,27 @@
       </div>
     </div>
 
+    <!-- แถบชวนติดตั้งแอป (แสดงเฉพาะตอนเปิดผ่านเบราว์เซอร์และยังไม่ได้ติดตั้ง) -->
+    <div id="installBanner" class="hidden mx-3 mt-3 bg-gradient-to-r from-blue-50 to-emerald-50 border border-blue-200 rounded-2xl p-3 shadow-sm flex items-center justify-between gap-2.5">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-10 h-10 bg-blue-800 text-white rounded-xl flex items-center justify-center text-xl shrink-0 shadow-sm">📲</div>
+        <div class="min-w-0">
+          <div class="text-xs font-bold text-blue-950 truncate">ติดตั้งเป็นแอปลงหน้าจอเครื่อง</div>
+          <div class="text-[11px] text-slate-600 leading-snug">กดเปิดแจ้งเตือนป้ายเข้าได้ทันที ไม่ต้องเข้าเว็บใหม่</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button type="button" onclick="triggerInstall()" class="bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold px-3 py-2 rounded-xl shadow-sm">ติดตั้งเลย</button>
+        <button type="button" onclick="dismissInstallBanner()" class="text-slate-400 hover:text-slate-600 p-1 text-sm font-bold">✕</button>
+      </div>
+    </div>
+
     <!-- List Area -->
     <main id="listContainer" class="flex-1 p-3 space-y-2.5 pb-10">
       <div class="text-center py-12 text-slate-400 text-sm">กำลังโหลดข้อมูล...</div>
     </main>
 
-    <!-- Sticky Numpad (Bottom) -->
+    <!-- Sticky Numpad (ซ่อนไว้ตั้งแต่แรก เปิดเมื่อกดปุ่ม) -->
     <div id="numpadDrawer" class="hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur border-t-2 border-blue-200 shadow-[0_-6px_24px_rgba(15,23,42,0.14)]">
       <div class="max-w-lg mx-auto p-2.5">
         <div class="flex items-center justify-between px-1 pb-2">
@@ -158,8 +191,8 @@
   <!-- Toast Notification -->
   <div id="toast" class="hidden fixed top-4 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white px-4 py-2.5 rounded-2xl shadow-xl text-xs font-semibold max-w-[90vw] text-center"></div>
 
-  <!-- Confirm Modal -->
-  <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+  <!-- Confirm Modal (แจ้งเตือน / ปิดงาน) -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white w-full max-w-xs rounded-3xl p-5 shadow-2xl text-center space-y-4">
       <div id="modalIcon" class="text-4xl">🔔</div>
       <div>
@@ -178,9 +211,28 @@
     </div>
   </div>
 
+  <!-- Install Guide Modal (คู่มือติดตั้งสำหรับ iPhone/iPad หรือกรณีเบราว์เซอร์ไม่เด้งปุ่มอัตโนมัติ) -->
+  <div id="installGuideModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-3xl p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-blue-900 flex items-center gap-2">
+          <span>📲</span>
+          <span>วิธีติดตั้งแอปลงเครื่อง</span>
+        </h3>
+        <button type="button" onclick="closeInstallGuide()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 font-bold text-sm">✕</button>
+      </div>
+
+      <div id="installGuideBody" class="space-y-2.5 text-xs text-slate-700 leading-relaxed"></div>
+
+      <button type="button" onclick="closeInstallGuide()" class="w-full bg-blue-800 hover:bg-blue-900 text-white font-bold py-3 rounded-2xl text-sm shadow">
+        รับทราบ / ปิดหน้าต่าง
+      </button>
+    </div>
+  </div>
+
   <script>
     // ============================================================
-    // ⚙️ วางลิงก์ Web App (/exec) ของโปรเจกต์บอทป้ายทะเบียน (ตัวเดียวกับ index.html)
+    // ⚙️ ลิงก์ Web App (/exec) ของโปรเจกต์บอทป้ายทะเบียน
     // ============================================================
     const GAS_API_URL = "https://script.google.com/macros/s/AKfycbyG8DhEEDm5oP_Oale4EPw6J4lfWUKKJN3bz_kqgNG3HpaeLNNa1J6S2NAPQFxtNPnF/exec";
 
@@ -189,8 +241,176 @@
     let allItems = [];
     let currentTab = "pending";
     let numpadOpen = false;
-    let pendingAction = null;
+    let deferredInstallPrompt = null;
 
+    // ============================================================
+    // 📲 ระบบติดตั้ง PWA (รองรับ Android / PC Chrome-Edge / iOS Safari)
+    // ============================================================
+    function isStandaloneMode() {
+      return window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+    }
+
+    function createAppleTouchIcon() {
+      try {
+        const c = document.createElement("canvas");
+        c.width = 192;
+        c.height = 192;
+        const ctx = c.getContext("2d");
+        const grad = ctx.createLinearGradient(0, 0, 192, 192);
+        grad.addColorStop(0, "#1e3a8a");
+        grad.addColorStop(1, "#0f766e");
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 192, 192);
+
+        // กรอบป้ายทะเบียนจำลอง
+        ctx.fillStyle = "#ffffff";
+        ctx.strokeStyle = "#0f172a";
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.roundRect(22, 50, 148, 92, 14);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = "#0f172a";
+        ctx.font = "bold 30px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("กข 1234", 96, 102);
+        ctx.font = "bold 16px sans-serif";
+        ctx.fillStyle = "#334155";
+        ctx.fillText("จ่ายป้าย ขส.", 96, 128);
+
+        const link = document.createElement("link");
+        link.rel = "apple-touch-icon";
+        link.href = c.toDataURL("image/png");
+        document.head.appendChild(link);
+      } catch (e) {}
+    }
+
+    function updateInstallButtonsVisibility() {
+      const installed = isStandaloneMode();
+      const pinBtn = document.getElementById("btnInstallPin");
+      const headerBtn = document.getElementById("btnInstallHeader");
+      const banner = document.getElementById("installBanner");
+
+      if (installed) {
+        if (pinBtn) pinBtn.classList.add("hidden");
+        if (headerBtn) headerBtn.classList.add("hidden");
+        if (banner) banner.classList.add("hidden");
+        return;
+      }
+
+      if (pinBtn) pinBtn.classList.remove("hidden");
+      if (headerBtn) headerBtn.classList.remove("hidden");
+      if (banner && !sessionStorage.getItem("dlt_admin_hide_install_banner")) {
+        banner.classList.remove("hidden");
+      }
+    }
+
+    function dismissInstallBanner() {
+      sessionStorage.setItem("dlt_admin_hide_install_banner", "1");
+      document.getElementById("installBanner").classList.add("hidden");
+    }
+
+    async function triggerInstall() {
+      // 1) กรณีเบราว์เซอร์ (Chrome/Edge บน Android หรือ PC) พร้อมเด้งหน้าต่างติดตั้งโดยตรง
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        const choice = await deferredInstallPrompt.userChoice;
+        if (choice && choice.outcome === "accepted") {
+          showToast("⏳ กำลังติดตั้งแอปลงเครื่อง...");
+        }
+        deferredInstallPrompt = null;
+        return;
+      }
+
+      // 2) กรณี iOS Safari หรือเบราว์เซอร์ที่ต้องกดผ่านเมนู ให้แสดงคู่มือภาพชัดๆ ตามอุปกรณ์
+      openInstallGuide();
+    }
+
+    function openInstallGuide() {
+      const ua = navigator.userAgent || "";
+      const isIOS = /iPad|iPhone|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+      const isAndroid = /Android/i.test(ua);
+      const isLineBrowser = /Line\//i.test(ua);
+      const body = document.getElementById("installGuideBody");
+
+      if (isLineBrowser) {
+        body.innerHTML = `
+          <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3 text-amber-900 font-medium">
+            ⚠️ ขณะนี้ท่านเปิดผ่านเบราว์เซอร์ในแอป LINE ซึ่งยังไม่รองรับการติดตั้งแอปโดยตรง
+          </div>
+          <ol class="list-decimal pl-5 space-y-1.5">
+            <li>แตะไอคอน <b>จุด 3 จุด (⋮)</b> หรือปุ่ม <b>แชร์</b> มุมขวาล่าง</li>
+            <li>เลือก <b>"เปิดด้วยเบราว์เซอร์อื่น"</b> (Chrome หรือ Safari)</li>
+            <li>จากนั้นกดปุ่ม <b>📲 ติดตั้ง</b> บนหน้าเว็บอีกครั้งครับ</li>
+          </ol>
+        `;
+      } else if (isIOS) {
+        body.innerHTML = `
+          <div class="bg-blue-50 border border-blue-200 rounded-2xl p-3 text-blue-900 font-semibold">
+            🍎 สำหรับ iPhone / iPad (เปิดด้วย Safari)
+          </div>
+          <ol class="list-decimal pl-5 space-y-2">
+            <li>แตะปุ่ม <b>แชร์ (สี่เหลี่ยมมีลูกศรชี้ขึ้น ⬆️)</b> ด้านล่างหน้าจอ Safari</li>
+            <li>เลื่อนเมนูลงมาแล้วแตะ <b>"เพิ่มไปยังหน้าจอโฮม" (Add to Home Screen)</b></li>
+            <li>แตะปุ่ม <b>"เพิ่ม" (Add)</b> มุมขวาบน ไอคอนแอปจะไปอยู่หน้าจอหลักทันที</li>
+          </ol>
+        `;
+      } else if (isAndroid) {
+        body.innerHTML = `
+          <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3 text-emerald-900 font-semibold">
+            🤖 สำหรับมือถือ / แท็บเล็ต Android (Chrome)
+          </div>
+          <ol class="list-decimal pl-5 space-y-2">
+            <li>แตะไอคอน <b>จุด 3 จุด (⋮)</b> มุมขวาบนของ Chrome</li>
+            <li>เลือก <b>"เพิ่มลงหน้าจอหลัก"</b> หรือ <b>"ติดตั้งแอป"</b></li>
+            <li>กด <b>"ติดตั้ง" (Install)</b> ไอคอนแอปจะไปอยู่หน้าจอหลักทันที</li>
+          </ol>
+        `;
+      } else {
+        body.innerHTML = `
+          <div class="bg-blue-50 border border-blue-200 rounded-2xl p-3 text-blue-900 font-semibold">
+            💻 สำหรับคอมพิวเตอร์ (Google Chrome / Microsoft Edge)
+          </div>
+          <ol class="list-decimal pl-5 space-y-2">
+            <li>สังเกตไอคอน <b>หน้าจอคอมฯ มีลูกศรลง (ติดตั้งแอป)</b> ที่ปลายขวาของช่องพิมพ์ลิงก์ด้านบน หรือกดเมนู <b>จุด 3 จุด (⋮) → บันทึกและแชร์ → ติดตั้งหน้านี้เป็นแอป</b></li>
+            <li>กดปุ่ม <b>"ติดตั้ง" (Install)</b></li>
+            <li>แอปจะสร้างไอคอนไว้บนหน้าจอ Desktop ให้ดับเบิลคลิกเปิดใช้งานได้ทันที</li>
+          </ol>
+        `;
+      }
+
+      document.getElementById("installGuideModal").classList.remove("hidden");
+    }
+
+    function closeInstallGuide() {
+      document.getElementById("installGuideModal").classList.add("hidden");
+    }
+
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      updateInstallButtonsVisibility();
+    });
+
+    window.addEventListener("appinstalled", () => {
+      deferredInstallPrompt = null;
+      updateInstallButtonsVisibility();
+      showToast("🎉 ติดตั้งแอปลงเครื่องเรียบร้อยแล้ว");
+    });
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw-admin.js").catch(() => {});
+      });
+    }
+
+    createAppleTouchIcon();
+    updateInstallButtonsVisibility();
+
+    // ============================================================
+    // 🚗 ฟังก์ชันหลักระบบเจ้าหน้าที่
+    // ============================================================
     // ตรวจสอบสีป้ายรถบรรทุก/โดยสาร (40, 80-84 = ขาว / นอกนั้น = เหลือง)
     function isYellowTruckPlate(plateStr) {
       const m = (plateStr || "").trim().match(/^(\d{2,3})-/);
@@ -268,6 +488,7 @@
         localStorage.setItem("dlt_plate_admin_pin", pin);
         document.getElementById("pinScreen").classList.add("hidden");
         document.getElementById("mainApp").classList.remove("hidden");
+        updateInstallButtonsVisibility();
       } else {
         currentPin = "";
         localStorage.removeItem("dlt_plate_admin_pin");
@@ -360,8 +581,8 @@
       const btn = document.getElementById("btnToggleNumpad");
       btn.textContent = numpadOpen ? "✕ ซ่อนแป้นตัวเลข" : "🔢 แป้นกดเลขทะเบียน";
       btn.className = numpadOpen
-        ? "bg-slate-800 hover:bg-slate-900 text-white px-3 py-2.5 rounded-xl text-xs font-semibold whitespace-nowrap shadow-sm"
-        : "bg-blue-700 hover:bg-blue-800 text-white px-3 py-2.5 rounded-xl text-xs font-semibold whitespace-nowrap shadow-sm";
+        ? "bg-slate-800 hover:bg-slate-900 text-white px-3 py-2.5 rounded-xl text-xs font-semibold whitespace-nowrap shadow-sm transition"
+        : "bg-blue-700 hover:bg-blue-800 text-white px-3 py-2.5 rounded-xl text-xs font-semibold whitespace-nowrap shadow-sm transition";
     }
 
     // --- Render List ---
@@ -384,7 +605,6 @@
 
       if (!filtered.length) {
         if (rawQ) {
-          // เช็กว่าอยู่ในอีกแท็บหนึ่งไหม จะได้แจ้งเจ้าหน้าที่ชัดเจน
           const otherTab = allItems.filter(item => currentTab === "pending" ? item.isNotified : !item.isNotified)
             .filter(item => (item.plate || "").replace(/[\s-]/g, "").toLowerCase().includes(qNorm));
 
@@ -430,7 +650,7 @@
               </div>
               <button type="button" onclick="askNotify('${encodedUid}')"
                 class="bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-bold text-xs px-3.5 py-3 rounded-xl shadow shrink-0 transition">
-                🔔 แจ้งรับป้าย
+                🔔 แจ้งป้ายมา
               </button>
             </div>
           `;
@@ -512,7 +732,7 @@
             item.notifiedDate = res.notifiedDate || "";
             item.daysNotified = 0;
             updateCounters();
-            clearSearch(); // ล้างเลขทันทีพร้อมจิ้มแผ่นต่อไป
+            clearSearch();
             showToast(`✅ แจ้งเตือน ${item.plate} เรียบร้อยแล้ว`);
           } else {
             showToast((res && res.message) || "ส่งแจ้งเตือนไม่สำเร็จ", true);
@@ -563,12 +783,13 @@
       }
     }
 
-    // รองรับการกดคีย์บอร์ดตัวเลขบนคอมพิวเตอร์ด้วย
+    // รองรับการกดคีย์บอร์ดตัวเลขบนคอมพิวเตอร์
     document.addEventListener("keydown", (e) => {
       if (!document.getElementById("pinScreen").classList.contains("hidden")) {
         if (/^[0-9]$/.test(e.key)) tapPin(e.key);
         else if (e.key === "Backspace") backPin();
-      } else if (document.getElementById("confirmModal").classList.contains("hidden")) {
+      } else if (document.getElementById("confirmModal").classList.contains("hidden") &&
+                 document.getElementById("installGuideModal").classList.contains("hidden")) {
         if (document.activeElement !== document.getElementById("searchInput")) {
           if (/^[0-9]$/.test(e.key)) appendDigit(e.key);
           else if (e.key === "Backspace") backspaceDigit();
