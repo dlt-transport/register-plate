@@ -113,7 +113,7 @@
             class="hidden absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-slate-300 text-slate-700 text-xs font-bold flex items-center justify-center">✕</button>
         </div>
         <button type="button" id="btnToggleNumpad" onclick="toggleNumpad()"
-          class="bg-slate-800 text-white px-3 py-2.5 rounded-xl text-xs font-semibold whitespace-nowrap">⌨️ ซ่อนแป้น</button>
+          class="bg-blue-700 hover:bg-blue-800 text-white px-3 py-2.5 rounded-xl text-xs font-semibold whitespace-nowrap shadow-sm">🔢 แป้นกดเลขทะเบียน</button>
       </div>
 
       <!-- ปุ่มล้างข้อมูลค้างเกิน 30 วัน (แสดงเฉพาะแท็บแจ้งแล้ว) -->
@@ -124,13 +124,17 @@
     </div>
 
     <!-- List Area -->
-    <main id="listContainer" class="flex-1 p-3 space-y-2.5 pb-64">
+    <main id="listContainer" class="flex-1 p-3 space-y-2.5 pb-10">
       <div class="text-center py-12 text-slate-400 text-sm">กำลังโหลดข้อมูล...</div>
     </main>
 
     <!-- Sticky Numpad (Bottom) -->
-    <div id="numpadDrawer" class="fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur border-t border-slate-200 shadow-[0_-6px_24px_rgba(15,23,42,0.12)]">
+    <div id="numpadDrawer" class="hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur border-t-2 border-blue-200 shadow-[0_-6px_24px_rgba(15,23,42,0.14)]">
       <div class="max-w-lg mx-auto p-2.5">
+        <div class="flex items-center justify-between px-1 pb-2">
+          <span class="text-xs font-bold text-blue-900">🔢 แป้นกดค้นหาเลขทะเบียน (จิ้มเฉพาะตัวเลข)</span>
+          <button type="button" onclick="toggleNumpad()" class="text-xs font-semibold text-slate-500 hover:text-slate-800 bg-slate-100 px-2.5 py-1 rounded-lg">✕ ซ่อนแป้น</button>
+        </div>
         <div class="grid grid-cols-4 gap-1.5">
           <button type="button" onclick="appendDigit('1')" class="numpad-btn bg-slate-100 hover:bg-slate-200 rounded-xl py-3 text-xl font-bold">1</button>
           <button type="button" onclick="appendDigit('2')" class="numpad-btn bg-slate-100 hover:bg-slate-200 rounded-xl py-3 text-xl font-bold">2</button>
@@ -184,7 +188,7 @@
     let pinBuffer = "";
     let allItems = [];
     let currentTab = "pending";
-    let numpadOpen = true;
+    let numpadOpen = false;
     let pendingAction = null;
 
     // ตรวจสอบสีป้ายรถบรรทุก/โดยสาร (40, 80-84 = ขาว / นอกนั้น = เหลือง)
@@ -351,9 +355,13 @@
     function toggleNumpad() {
       numpadOpen = !numpadOpen;
       document.getElementById("numpadDrawer").classList.toggle("hidden", !numpadOpen);
-      document.getElementById("listContainer").classList.toggle("pb-64", numpadOpen);
+      document.getElementById("listContainer").classList.toggle("pb-72", numpadOpen);
       document.getElementById("listContainer").classList.toggle("pb-10", !numpadOpen);
-      document.getElementById("btnToggleNumpad").textContent = numpadOpen ? "⌨️ ซ่อนแป้น" : "🔢 เปิดแป้น";
+      const btn = document.getElementById("btnToggleNumpad");
+      btn.textContent = numpadOpen ? "✕ ซ่อนแป้นตัวเลข" : "🔢 แป้นกดเลขทะเบียน";
+      btn.className = numpadOpen
+        ? "bg-slate-800 hover:bg-slate-900 text-white px-3 py-2.5 rounded-xl text-xs font-semibold whitespace-nowrap shadow-sm"
+        : "bg-blue-700 hover:bg-blue-800 text-white px-3 py-2.5 rounded-xl text-xs font-semibold whitespace-nowrap shadow-sm";
     }
 
     // --- Render List ---
