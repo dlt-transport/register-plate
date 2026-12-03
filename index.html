@@ -134,6 +134,38 @@
       border: 2px solid #a7f3d0;
       animation: readyGlow 1.6s ease-in-out infinite;
     }
+
+    /* ⭐ ล็อกแผ่นป้ายให้อยู่ด้านบน และให้ฟอร์มด้านล่างเลื่อนมุดซ่อนเข้าไปข้างหลัง */
+    .plate-sticky-wrap {
+      position: sticky;
+      top: 0;
+      z-index: 40; /* สูงกว่าช่องกรอกและรายการค้นหาจังหวัด (z-30) */
+      margin-left: -1.25rem;  /* ขยายพื้นหลังขาวคลุมเต็มขอบซ้าย-ขวาของการ์ด (ชดเชย p-5) */
+      margin-right: -1.25rem;
+      padding: 0.65rem 1.25rem 0.75rem;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border-radius: 1.5rem 1.5rem 0 0;
+      transition: box-shadow 0.2s ease, border-color 0.2s ease;
+      border-bottom: 1px solid transparent;
+    }
+    /* แสดงเส้นคั่นและเงาบางๆ เมื่อข้อมูลเริ่มเลื่อนมุดเข้าไปด้านหลังป้าย */
+    .plate-sticky-wrap.is-stuck {
+      border-bottom-color: #e2e8f0;
+      box-shadow: 0 8px 16px -8px rgba(15, 23, 42, 0.18);
+      border-radius: 0;
+    }
+    /* กันช่องพิมพ์จังหวัดและชื่อ-นามสกุลไม่ให้เลื่อนขึ้นไปหลบหลังป้ายตอนแตะพิมพ์ */
+    #carPrefix, #carNumber, #truckFront, #truckBack, #provinceSearch, #firstName, #lastName {
+      scroll-margin-top: 165px;
+    }
+    /* ปลดล็อกป้ายชั่วคราวอัตโนมัติเฉพาะตอนจอเตี้ยมาก (เช่น แท็บเล็ตแนวนอนตอนเปิดแป้นพิมพ์) */
+    .plate-sticky-wrap.unstick-plate {
+      position: static;
+      box-shadow: none;
+      border-bottom-color: transparent;
+    }
   </style>
 </head>
 <body class="min-h-screen text-slate-800 pb-8">
@@ -307,7 +339,7 @@
       </div>
 
       <!-- 1) Live License Plate Preview -->
-      <div class="pt-1">
+      <div id="plateStickyWrap" class="plate-sticky-wrap">
         <div class="text-[11px] text-center text-slate-400 mb-2">ตัวอย่างป้ายทะเบียนที่จะบันทึกในระบบ</div>
         <div id="platePreviewBox" class="plate-card py-4 px-6 max-w-[290px] mx-auto text-center transition-all">
           <div class="flex justify-between px-1 mb-1">
@@ -1176,6 +1208,33 @@
           window.scrollTo({ top: targetY, behavior: "smooth" });
         }
       }
+
+      // ⭐ ใส่เงาขอบล่างเมื่อป้ายเริ่มลอยติดขอบบน + ปลดล็อกอัตโนมัติถ้าพื้นที่เหนือคีย์บอร์ดเหลือน้อยเกินไป
+    (function setupStickyPlateState() {
+      const wrap = document.getElementById("plateStickyWrap");
+      if (!wrap) return;
+
+      function updateStickyState() {
+        const availHeight = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+        // ถ้าพื้นที่เหนือคีย์บอร์ดเหลือน้อยกว่า 280px (เช่น แท็บเล็ตแนวนอน) ให้ปลดล็อกชั่วคราวเพื่อไม่ให้บังช่องกรอก
+        const isTooCramped = availHeight < 280;
+        wrap.classList.toggle("unstick-plate", isTooCramped);
+
+        if (isTooCramped) {
+          wrap.classList.remove("is-stuck");
+          return;
+        }
+        const rect = wrap.getBoundingClientRect();
+        wrap.classList.toggle("is-stuck", rect.top <= 2);
+      }
+
+      window.addEventListener("scroll", updateStickyState, { passive: true });
+      window.addEventListener("resize", updateStickyState);
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener("resize", updateStickyState);
+      }
+      updateStickyState();
+    })();
 
       function scheduleAlign() {
         clearTimers();
