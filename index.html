@@ -459,7 +459,7 @@
     // ============================================================
     const LIFF_ID = "2012835232-A67F2lVD";
     const GAS_API_URL = "https://script.google.com/macros/s/AKfycbyG8DhEEDm5oP_Oale4EPw6J4lfWUKKJN3bz_kqgNG3HpaeLNNa1J6S2NAPQFxtNPnF/exec";
-    const SURVEY_URL = "https://dlt-transport.github.io/GECC-Survay/?service=tax";
+    const SURVEY_URL = "https://liff.line.me/2012858307-74n1xGgw";
 
     // ============================================================
     // 🔊 ระบบเล่นไฟล์เสียง (.wav) รองรับทั้ง Android และ iOS LINE WebView
@@ -1135,6 +1135,74 @@
         );
       }
     }
+
+    // ⭐ ล็อกขอบบนป้ายทะเบียนไม่ให้ถูกแป้นพิมพ์ดันหลุดขอบจอเมื่อกดพิมพ์เลขทะเบียน
+    (function setupKeepPlateInView() {
+      const plateBox = document.getElementById("platePreviewBox");
+      const plateInputs = ["carPrefix", "carNumber", "truckFront", "truckBack"]
+        .map(id => document.getElementById(id))
+        .filter(Boolean);
+
+      if (!plateBox || !plateInputs.length) return;
+
+      let activeInput = null;
+      let timers = [];
+
+      function clearTimers() {
+        timers.forEach(t => clearTimeout(t));
+        timers = [];
+      }
+
+      function alignPlateToTop() {
+        if (!activeInput) return;
+
+        const scrollY = window.scrollY || window.pageYOffset || 0;
+        const plateTop = plateBox.getBoundingClientRect().top + scrollY;
+        const inputBottom = activeInput.getBoundingClientRect().bottom + scrollY;
+        const availHeight = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+
+        const topGap = 12;    // ระยะขอบบนป้ายห่างจากขอบจอ (px)
+        const bottomGap = 16; // ระยะขอบล่างช่องพิมพ์ห่างจากแป้นพิมพ์ (px)
+
+        // 1) วางขอบบนป้ายให้อยู่ใต้ขอบจอพอดี ไม่หลุดขอบบน
+        let targetY = Math.max(0, plateTop - topGap);
+
+        // 2) กันบังช่องพิมพ์บนมือถือจอสั้นมาก หรือแท็บเล็ตแนวนอน
+        if (inputBottom > targetY + availHeight - bottomGap) {
+          targetY = Math.max(targetY, inputBottom - availHeight + bottomGap);
+        }
+
+        if (Math.abs(scrollY - targetY) > 6) {
+          window.scrollTo({ top: targetY, behavior: "smooth" });
+        }
+      }
+
+      function scheduleAlign() {
+        clearTimers();
+        timers.push(setTimeout(alignPlateToTop, 180));
+        timers.push(setTimeout(alignPlateToTop, 420));
+      }
+
+      plateInputs.forEach(input => {
+        input.addEventListener("focus", () => {
+          activeInput = input;
+          scheduleAlign();
+        });
+        input.addEventListener("blur", () => {
+          if (activeInput === input) activeInput = null;
+          clearTimers();
+        });
+      });
+
+      // ถ้าผู้ใช้ใช้นิ้วเลื่อนหน้าจอเอง ให้หยุดการดึงกลับอัตโนมัติ (ใช้ touchmove เพื่อไม่ให้ชนกับจังหวะแตะสลับช่อง)
+      window.addEventListener("touchmove", clearTimers, { passive: true });
+
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener("resize", () => {
+          if (activeInput) alignPlateToTop();
+        });
+      }
+    })();
 
     initApp();
   </script>
